@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  Share,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { signOut } from 'firebase/auth';
@@ -54,6 +55,20 @@ export default function ProfileScreen() {
 
   const handleSignOut = () => {
     signOut(auth);
+  };
+  const handleShareQR = async () => {
+    if (!user) return;
+    const url = `https://ducku.app/profile/${user.uid}`;
+    const display = profile?.displayName || profile?.username || 'me';
+    try {
+      await Share.share({
+        message: `Duck ${display} on Duck U: ${url}`,
+        url,
+        title: 'Duck me on Duck U',
+      });
+    } catch (e) {
+      Alert.alert('Share failed', 'Could not open the share sheet.');
+    }
   };
 
   const handleDataDeletion = () => {
@@ -132,13 +147,8 @@ export default function ProfileScreen() {
       <View style={styles.qrWrap}>
         <QRCode value={qrValue} size={200} />
       </View>
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() =>
-          Alert.alert('Print me!', 'Show this QR to let others duck you. Or stick it on your Jeep.')
-        }
-      >
-        <Text style={styles.buttonText}>Print me! / Share</Text>
+      <TouchableOpacity style={styles.button} onPress={handleShareQR}>
+        <Text style={styles.buttonText}>Share my QR</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.dataButton} onPress={handleDataDeletion}>
         <Text style={styles.dataButtonText}>Data deletion</Text>
