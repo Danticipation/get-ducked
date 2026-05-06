@@ -15,6 +15,7 @@ export interface UserProfile {
   onboarded?: boolean;
   pushToken?: string;
   isAdmin?: boolean;
+  unlockedDucks?: string[];
 }
 
 export interface DuckEvent {
@@ -27,6 +28,7 @@ export interface DuckEvent {
   isDriveThruBonus?: boolean;
   chainLength?: number;
   location?: { latitude: number; longitude: number };
+  duckType?: string;
 }
 
 export interface LeaderboardEntry {

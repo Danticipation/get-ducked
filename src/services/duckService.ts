@@ -18,6 +18,7 @@ const DUCK_EVENTS = 'duckEvents';
 export interface RecordDuckParams {
   fromUid: string;
   toUid: string;
+  duckType?: string;
   location?: { latitude: number; longitude: number };
 }
 
@@ -36,16 +37,14 @@ export interface RecentDuckEntry {
   pointsAwarded?: number;
   isRevenge?: boolean;
   timestampMs: number;
+  duckType?: string;
 }
 
-/**
- * Create a duck event. Cloud Function will compute points, revenge, chain, and update user stats.
- * Polls the event doc for pointsAwarded (set by the function) and returns when available or after timeout.
- */
 export async function recordDuck(params: RecordDuckParams): Promise<DuckEventResult> {
   const ref = await addDoc(collection(db, DUCK_EVENTS), {
     fromUid: params.fromUid,
     toUid: params.toUid,
+    duckType: params.duckType || 'classic',
     timestamp: serverTimestamp(),
     location: params.location ?? null,
   });
@@ -66,10 +65,6 @@ export async function recordDuck(params: RecordDuckParams): Promise<DuckEventRes
   return { eventId: ref.id, pointsAwarded, isRevenge, chainLength };
 }
 
-/**
- * Fetch recent duck events involving this user (either as giver or receiver).
- * Limited to `n` per direction, merged and sorted by timestamp desc. Returns up to `n` total.
- */
 export async function getRecentDucks(uid: string, n: number = 10): Promise<RecentDuckEntry[]> {
   const gaveQ = query(
     collection(db, DUCK_EVENTS),
@@ -103,6 +98,7 @@ export async function getRecentDucks(uid: string, n: number = 10): Promise<Recen
       pointsAwarded: data.pointsAwarded,
       isRevenge: data.isRevenge,
       timestampMs: ms,
+      duckType: data.duckType as string | undefined,
     });
   });
   receivedSnap.docs.forEach((d) => {
@@ -118,13 +114,13 @@ export async function getRecentDucks(uid: string, n: number = 10): Promise<Recen
       pointsAwarded: data.pointsAwarded,
       isRevenge: data.isRevenge,
       timestampMs: ms,
+      duckType: data.duckType as string | undefined,
     });
   });
 
   raw.sort((a, b) => b.timestampMs - a.timestampMs);
   const top = raw.slice(0, n);
 
-  // Cache display names across distinct UIDs to minimize reads.
   const uniqueUids = Array.from(new Set(top.map((e) => e.otherUid).filter(Boolean)));
   const nameMap: Record<string, string> = {};
   await Promise.all(
