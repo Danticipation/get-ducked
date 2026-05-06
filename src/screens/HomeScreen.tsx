@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { getRecentDucks, RecentDuckEntry } from '../services/duckService';
 import { feedLine, taglineForRank } from '../utils/storyMessages';
+import { theme } from '../constants/theme';
 
 function formatTimeAgo(ms: number): string {
   if (!ms) return '';
@@ -57,7 +58,7 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
     >
       <Text style={styles.title}>Duck U</Text>
       <Text style={styles.tagline}>{tagline}</Text>
@@ -77,7 +78,7 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
         </View>
       </View>
 
-      <TouchableOpacity style={styles.scanButton} onPress={onScanPress}>
+      <TouchableOpacity style={styles.scanButton} onPress={onScanPress} activeOpacity={0.7}>
         <Text style={styles.scanButtonText}>Scan a duck</Text>
       </TouchableOpacity>
 
@@ -85,7 +86,7 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
 
       {loading ? null : recent.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>No ducks yet — go hunt.</Text>
+          <Text style={styles.emptyTitle}>No ducks yet.</Text>
           <Text style={styles.emptyBody}>
             Print your QR from the Profile tab, slap it on your Jeep, and go find someone to duck.
           </Text>
@@ -93,8 +94,8 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
       ) : (
         <View style={styles.feed}>
           {recent.map((e) => (
-            <View key={e.eventId} style={styles.feedRow}>
-              <Text style={styles.feedArrow}>{e.direction === 'gave' ? '→' : '←'}</Text>
+            <View key={`${e.eventId}_${e.direction}`} style={styles.feedRow}>
+              <Text style={styles.feedArrow}>{e.direction === 'gave' ? '->' : '<-'}</Text>
               <View style={styles.feedMiddle}>
                 <Text style={styles.feedText}>
                   {feedLine({
@@ -120,45 +121,45 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#E6F4FE' },
+  container: { flex: 1, backgroundColor: theme.bg },
   content: { padding: 20, paddingBottom: 48 },
-  title: { fontSize: 28, fontWeight: 'bold', textAlign: 'center', color: '#1a1a2e' },
-  tagline: { fontSize: 14, textAlign: 'center', color: '#4a4a6a', marginBottom: 20, fontStyle: 'italic' },
+  title: { fontSize: 28, fontWeight: '900', textAlign: 'center', color: theme.accent },
+  tagline: { fontSize: 14, textAlign: 'center', color: theme.textSub, marginBottom: 20, fontStyle: 'italic' },
   statsCard: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: theme.card,
     paddingVertical: 16,
     paddingHorizontal: 8,
     borderRadius: 12,
     marginBottom: 20,
   },
   statItem: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
-  statValue: { fontSize: 22, fontWeight: 'bold', color: '#1a1a2e' },
-  statLabel: { fontSize: 12, color: '#666', marginTop: 2, textAlign: 'center' },
+  statValue: { fontSize: 22, fontWeight: 'bold', color: theme.accent },
+  statLabel: { fontSize: 12, color: theme.textSub, marginTop: 2, textAlign: 'center' },
   scanButton: {
-    backgroundColor: '#FFB800',
+    backgroundColor: theme.accent,
     padding: 20,
     borderRadius: 12,
     alignItems: 'center',
     marginBottom: 24,
   },
-  scanButtonText: { fontSize: 20, fontWeight: 'bold', color: '#1a1a2e' },
-  sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 12, color: '#1a1a2e' },
-  emptyCard: { backgroundColor: '#fff', padding: 20, borderRadius: 12 },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: '#1a1a2e', marginBottom: 6 },
-  emptyBody: { fontSize: 14, color: '#555', lineHeight: 20 },
-  feed: { backgroundColor: '#fff', borderRadius: 12, overflow: 'hidden' },
+  scanButtonText: { fontSize: 20, fontWeight: 'bold', color: theme.bg },
+  sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 12, color: theme.text },
+  emptyCard: { backgroundColor: theme.card, padding: 20, borderRadius: 12 },
+  emptyTitle: { fontSize: 16, fontWeight: '600', color: theme.text, marginBottom: 6 },
+  emptyBody: { fontSize: 14, color: theme.textSub, lineHeight: 20 },
+  feed: { backgroundColor: theme.card, borderRadius: 12, overflow: 'hidden' },
   feedRow: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#eee',
+    borderBottomColor: theme.border,
   },
-  feedArrow: { fontSize: 20, width: 28, textAlign: 'center', color: '#1a1a2e' },
+  feedArrow: { fontSize: 16, width: 28, textAlign: 'center', color: theme.textMuted },
   feedMiddle: { flex: 1, paddingHorizontal: 8 },
-  feedText: { fontSize: 14, color: '#1a1a2e' },
-  feedTime: { fontSize: 11, color: '#999', marginTop: 2 },
-  feedPoints: { fontSize: 14, fontWeight: '700', color: '#16a34a' },
-  feedPointsNeg: { color: '#dc2626' },
+  feedText: { fontSize: 14, color: theme.text },
+  feedTime: { fontSize: 11, color: theme.textMuted, marginTop: 2 },
+  feedPoints: { fontSize: 14, fontWeight: '700', color: theme.success },
+  feedPointsNeg: { color: theme.danger },
 });

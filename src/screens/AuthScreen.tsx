@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Image,
 } from 'react-native';
 import {
   createUserWithEmailAndPassword,
@@ -16,6 +17,9 @@ import {
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import { createUserProfile, getUserProfile } from '../services/userService';
+import { theme } from '../constants/theme';
+
+const LOGO = require('../../assets/icon.png');
 
 function friendlyError(err: unknown): string {
   const code = (err as { code?: string })?.code ?? '';
@@ -26,8 +30,8 @@ function friendlyError(err: unknown): string {
     case 'auth/email-already-in-use': return 'That email is already registered. Try signing in.';
     case 'auth/user-not-found': return 'No account found with that email.';
     case 'auth/wrong-password': return 'Wrong password. Try again or tap Forgot password.';
-    case 'auth/invalid-credential': return 'Email or password is incorrect. Try again or tap Forgot password.';
-    case 'auth/too-many-requests': return 'Too many attempts. Wait a minute and try again.';
+    case 'auth/invalid-credential': return 'Email or password is incorrect.';
+    case 'auth/too-many-requests': return 'Too many attempts. Wait a minute.';
     case 'auth/network-request-failed': return 'Network error. Check your connection.';
     default:
       return err instanceof Error ? err.message : 'Something went wrong.';
@@ -58,9 +62,6 @@ export default function AuthScreen() {
               await createUserProfile(user.uid, { displayName: email.split('@')[0] });
             } catch (profileErr) {
               console.error('Profile creation failed:', profileErr);
-              const msg = profileErr instanceof Error ? profileErr.message : 'Unknown error';
-              Alert.alert('Setup error', 'Account created but profile failed: ' + msg);
-              throw profileErr;
             }
           }
         }
@@ -76,16 +77,13 @@ export default function AuthScreen() {
 
   const handleForgotPassword = async () => {
     if (!email.trim()) {
-      Alert.alert('Enter your email', 'Type the email you signed up with into the email field, then tap Forgot password again.');
+      Alert.alert('Enter your email', 'Type your email in the field above, then tap Forgot password again.');
       return;
     }
     setLoading(true);
     try {
       await sendPasswordResetEmail(auth, email.trim());
-      Alert.alert(
-        'Check your email',
-        'If an account exists for ' + email.trim() + ', we sent a password reset link.'
-      );
+      Alert.alert('Check your email', 'If an account exists for ' + email.trim() + ', we sent a reset link.');
     } catch (err) {
       Alert.alert('Reset failed', friendlyError(err));
     } finally {
@@ -98,12 +96,14 @@ export default function AuthScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <Image source={LOGO} style={styles.logo} resizeMode="contain" />
       <Text style={styles.title}>Duck U</Text>
       <Text style={styles.tagline}>Don't be Wack, Do Quack!</Text>
       <View style={styles.form}>
         <TextInput
           style={styles.input}
           placeholder="Email"
+          placeholderTextColor={theme.textMuted}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -113,6 +113,7 @@ export default function AuthScreen() {
           <TextInput
             style={styles.passwordInput}
             placeholder="Password"
+            placeholderTextColor={theme.textMuted}
             value={password}
             onChangeText={setPassword}
             secureTextEntry={!showPassword}
@@ -121,6 +122,7 @@ export default function AuthScreen() {
           <TouchableOpacity
             style={styles.showToggle}
             onPress={() => setShowPassword(!showPassword)}
+            activeOpacity={0.7}
           >
             <Text style={styles.showToggleText}>{showPassword ? 'Hide' : 'Show'}</Text>
           </TouchableOpacity>
@@ -129,16 +131,17 @@ export default function AuthScreen() {
           style={[styles.button, loading ? styles.buttonDisabled : null]}
           onPress={handleEmailAuth}
           disabled={loading}
+          activeOpacity={0.7}
         >
           <Text style={styles.buttonText}>{isSignUp ? 'Sign up' : 'Sign in'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => setIsSignUp(!isSignUp)}>
+        <TouchableOpacity onPress={() => setIsSignUp(!isSignUp)} activeOpacity={0.7}>
           <Text style={styles.switch}>
             {isSignUp ? 'Already have an account? Sign in' : 'No account? Sign up'}
           </Text>
         </TouchableOpacity>
         {isSignUp ? null : (
-          <TouchableOpacity onPress={handleForgotPassword} disabled={loading}>
+          <TouchableOpacity onPress={handleForgotPassword} disabled={loading} activeOpacity={0.7}>
             <Text style={styles.forgot}>Forgot password?</Text>
           </TouchableOpacity>
         )}
@@ -148,39 +151,42 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#E6F4FE' },
-  title: { fontSize: 32, fontWeight: 'bold', textAlign: 'center', color: '#1a1a2e' },
-  tagline: { fontSize: 16, textAlign: 'center', color: '#4a4a6a', marginBottom: 32 },
+  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: theme.bg },
+  logo: { width: 100, height: 100, alignSelf: 'center', marginBottom: 12 },
+  title: { fontSize: 32, fontWeight: '900', textAlign: 'center', color: theme.accent, letterSpacing: 1 },
+  tagline: { fontSize: 14, textAlign: 'center', color: theme.textSub, marginBottom: 32 },
   form: { gap: 12 },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderColor: theme.border,
+    borderRadius: 10,
     padding: 14,
     fontSize: 16,
-    backgroundColor: '#fff',
+    backgroundColor: theme.card,
+    color: theme.text,
   },
   passwordRow: { flexDirection: 'row', alignItems: 'center' },
   passwordInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderColor: theme.border,
+    borderRadius: 10,
     padding: 14,
     paddingRight: 70,
     fontSize: 16,
-    backgroundColor: '#fff',
+    backgroundColor: theme.card,
+    color: theme.text,
   },
   showToggle: { position: 'absolute', right: 12, padding: 8 },
-  showToggleText: { color: '#2563eb', fontWeight: '600' },
+  showToggleText: { color: theme.accent, fontWeight: '600' },
   button: {
-    backgroundColor: '#FFB800',
+    backgroundColor: theme.accent,
     padding: 16,
-    borderRadius: 8,
+    borderRadius: 10,
     alignItems: 'center',
   },
-  buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: '#1a1a2e', fontWeight: '600', fontSize: 16 },
-  switch: { color: '#2563eb', textAlign: 'center', marginTop: 8 },
-  forgot: { color: '#2563eb', textAlign: 'center', marginTop: 4, textDecorationLine: 'underline' },
+  buttonDisabled: { opacity: 0.6 },
+  buttonText: { color: theme.bg, fontWeight: '700', fontSize: 16 },
+  switch: { color: theme.accent, textAlign: 'center', marginTop: 8 },
+  forgot: { color: theme.textSub, textAlign: 'center', marginTop: 4, textDecorationLine: 'underline' },
 });

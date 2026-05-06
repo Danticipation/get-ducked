@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, Image } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { FIREBASE_CONFIG } from './src/constants/env';
@@ -13,10 +13,14 @@ import HomeScreen from './src/screens/HomeScreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+import { theme } from './src/constants/theme';
+
+const TAB_HOME = require('./assets/tab-home.png');
+const TAB_LEADERBOARD = require('./assets/tab-leaderboard.png');
+const TAB_PROFILE = require('./assets/tab-profile.png');
 
 function FirebaseConfigGuard({ children }: { children: React.ReactNode }) {
-  const hasConfig =
-    FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.apiKey;
+  const hasConfig = FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.apiKey;
   if (!hasConfig) {
     return (
       <View style={[styles.loading, { padding: 24 }]}>
@@ -24,7 +28,7 @@ function FirebaseConfigGuard({ children }: { children: React.ReactNode }) {
           Firebase not configured
         </Text>
         <Text style={[styles.loadingText, { fontSize: 14, textAlign: 'center' }]}>
-          Add a .env file in the duck-u folder with EXPO_PUBLIC_FIREBASE_API_KEY, EXPO_PUBLIC_FIREBASE_PROJECT_ID, etc. See .env.example.
+          Add a .env file with EXPO_PUBLIC_FIREBASE_* vars. See .env.example.
         </Text>
       </View>
     );
@@ -56,29 +60,61 @@ class AppErrorBoundary extends React.Component<
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
+function TabIcon({ source, focused }: { source: any; focused: boolean }) {
+  return (
+    <Image
+      source={source}
+      style={{ width: 22, height: 22, tintColor: focused ? theme.accent : theme.textMuted }}
+      resizeMode="contain"
+    />
+  );
+}
+
 function MainTabs() {
   const [showScanner, setShowScanner] = React.useState(false);
   if (showScanner) {
-    return (
-      <ScannerScreen onBack={() => setShowScanner(false)} />
-    );
+    return <ScannerScreen onBack={() => setShowScanner(false)} />;
   }
   return (
     <Tab.Navigator
       screenOptions={{
-        tabBarActiveTintColor: '#FFB800',
-        tabBarInactiveTintColor: '#666',
-        headerStyle: { backgroundColor: '#E6F4FE' },
+        headerShown: false,
+        tabBarActiveTintColor: theme.accent,
+        tabBarInactiveTintColor: theme.textMuted,
+        tabBarStyle: {
+          backgroundColor: theme.card,
+          borderTopColor: theme.border,
+          borderTopWidth: 1,
+        },
+        headerStyle: { backgroundColor: theme.bg },
+        headerTintColor: theme.text,
+        headerTitleStyle: { color: theme.text },
       }}
     >
       <Tab.Screen
         name="Home"
-        options={{ title: 'Duck U', tabBarLabel: 'Home' }}
+        options={{
+          title: 'Duck U',
+          tabBarLabel: 'Home',
+          tabBarIcon: ({ focused }) => <TabIcon source={TAB_HOME} focused={focused} />,
+        }}
       >
         {() => <HomeScreen onScanPress={() => setShowScanner(true)} />}
       </Tab.Screen>
-      <Tab.Screen name="Leaderboard" component={LeaderboardScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen
+        name="Leaderboard"
+        component={LeaderboardScreen}
+        options={{
+          tabBarIcon: ({ focused }) => <TabIcon source={TAB_LEADERBOARD} focused={focused} />,
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          tabBarIcon: ({ focused }) => <TabIcon source={TAB_PROFILE} focused={focused} />,
+        }}
+      />
     </Tab.Navigator>
   );
 }
@@ -89,8 +125,7 @@ function RootNavigator() {
   if (loading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#FFB800" />
-        <Text style={styles.loadingText}>Loading...</Text>
+        <ActivityIndicator size="large" color={theme.accent} />
       </View>
     );
   }
@@ -132,7 +167,7 @@ export default function App() {
           </AuthProvider>
         </FirebaseConfigGuard>
       </AppErrorBoundary>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
     </SafeAreaProvider>
   );
 }
@@ -142,8 +177,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#E6F4FE',
-    gap: 12,
+    backgroundColor: theme.bg,
   },
-  loadingText: { color: '#1a1a2e' },
+  loadingText: { color: theme.text },
 });
