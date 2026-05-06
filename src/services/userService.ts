@@ -45,10 +45,14 @@ export async function createUserProfile(
     badges,
     onboarded: data.onboarded ?? false,
     unlockedDucks: [...DEFAULT_DUCKS],
-    ...data,
+    ...Object.fromEntries(Object.entries(data).filter(([_, v]) => v !== undefined)),
   };
 
   const ref = doc(db, USERS, uid);
+    // Remove any undefined values — Firestore rejects them.
+    Object.keys(profile).forEach((k) => {
+      if ((profile as any)[k] === undefined) delete (profile as any)[k];
+    });  
   await setDoc(ref, profile);
   return profile as UserProfile;
 }

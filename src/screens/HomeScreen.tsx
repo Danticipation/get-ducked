@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -11,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getRecentDucks, RecentDuckEntry } from '../services/duckService';
 import { feedLine, taglineForRank } from '../utils/storyMessages';
 import { theme } from '../constants/theme';
+import { DUCK_IMAGES } from '../constants/ducks';
 
 function formatTimeAgo(ms: number): string {
   if (!ms) return '';
@@ -93,27 +95,30 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
         </View>
       ) : (
         <View style={styles.feed}>
-          {recent.map((e) => (
-            <View key={`${e.eventId}_${e.direction}`} style={styles.feedRow}>
-              <Text style={styles.feedArrow}>{e.direction === 'gave' ? '->' : '<-'}</Text>
-              <View style={styles.feedMiddle}>
-                <Text style={styles.feedText}>
-                  {feedLine({
-                    direction: e.direction,
-                    otherName: e.otherDisplayName,
-                    isRevenge: e.isRevenge,
-                    timestampMs: e.timestampMs,
-                  })}
-                </Text>
-                <Text style={styles.feedTime}>{formatTimeAgo(e.timestampMs)}</Text>
+          {recent.map((e, index) => {
+            const duckImg = e.duckType && DUCK_IMAGES[e.duckType] ? DUCK_IMAGES[e.duckType] : DUCK_IMAGES.classic;
+            return (
+              <View key={`${e.eventId}_${e.direction}_${index}`} style={styles.feedRow}>
+                <Image source={duckImg} style={styles.feedDuck} resizeMode="contain" />
+                <View style={styles.feedMiddle}>
+                  <Text style={styles.feedText}>
+                    {feedLine({
+                      direction: e.direction,
+                      otherName: e.otherDisplayName,
+                      isRevenge: e.isRevenge,
+                      timestampMs: e.timestampMs,
+                    })}
+                  </Text>
+                  <Text style={styles.feedTime}>{formatTimeAgo(e.timestampMs)}</Text>
+                </View>
+                {e.pointsAwarded != null ? (
+                  <Text style={[styles.feedPoints, e.pointsAwarded < 0 ? styles.feedPointsNeg : null]}>
+                    {e.pointsAwarded >= 0 ? '+' : ''}{e.pointsAwarded}
+                  </Text>
+                ) : null}
               </View>
-              {e.pointsAwarded != null ? (
-                <Text style={[styles.feedPoints, e.pointsAwarded < 0 ? styles.feedPointsNeg : null]}>
-                  {e.pointsAwarded >= 0 ? '+' : ''}{e.pointsAwarded}
-                </Text>
-              ) : null}
-            </View>
-          ))}
+            );
+          })}
         </View>
       )}
     </ScrollView>
@@ -152,14 +157,14 @@ const styles = StyleSheet.create({
   feedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
+    padding: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.border,
   },
-  feedArrow: { fontSize: 16, width: 28, textAlign: 'center', color: theme.textMuted },
-  feedMiddle: { flex: 1, paddingHorizontal: 8 },
-  feedText: { fontSize: 14, color: theme.text },
+  feedDuck: { width: 36, height: 36, marginRight: 8 },
+  feedMiddle: { flex: 1, paddingRight: 8 },
+  feedText: { fontSize: 13, color: theme.text },
   feedTime: { fontSize: 11, color: theme.textMuted, marginTop: 2 },
-  feedPoints: { fontSize: 14, fontWeight: '700', color: theme.success },
+  feedPoints: { fontSize: 13, fontWeight: '700', color: theme.success },
   feedPointsNeg: { color: theme.danger },
 });

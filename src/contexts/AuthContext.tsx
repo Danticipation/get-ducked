@@ -20,29 +20,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const profileUnsubRef = useRef<Unsubscribe | null>(null);
 
-  // Kept for backwards compat. With onSnapshot, profile refreshes automatically;
-  // callers that still invoke refreshProfile() get a no-op that resolves immediately.
   const refreshProfile = async () => {
     return;
   };
 
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
-      // Tear down any existing profile listener first.
       if (profileUnsubRef.current) {
         profileUnsubRef.current();
         profileUnsubRef.current = null;
       }
 
-      setUser(fbUser ?? null);
-
       if (!fbUser) {
+        setUser(null);
         setProfile(null);
         setLoading(false);
         return;
       }
 
-      // Make sure the profile doc exists before we start listening to it.
+      // Don't setUser yet — wait until the first snapshot arrives
+      // so user + profile arrive in the same render cycle.
+      // This prevents the Onboarding screen from flashing.
+
       try {
         const existing = await getUserProfile(fbUser.uid);
         if (!existing) {
@@ -55,8 +54,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error('Profile bootstrap failed:', e);
       }
 
-      // Attach a real-time listener so the UI reflects Cloud Function writes
-      // and cross-device changes within 1-2 seconds.
       const ref = doc(db, 'users', fbUser.uid);
       profileUnsubRef.current = onSnapshot(
         ref,
@@ -66,10 +63,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           } else {
             setProfile(null);
           }
+          setUser(fbUser);
           setLoading(false);
         },
         (err) => {
           console.error('profile snapshot error:', err);
+          setUser(fbUser);
           setLoading(false);
         }
       );

@@ -19,7 +19,9 @@ interface DuckPickerProps {
 }
 
 export default function DuckPicker({ unlockedDucks, targetName, onSelect, onCancel }: DuckPickerProps) {
-  const unlocked = unlockedDucks && unlockedDucks.length > 0 ? unlockedDucks : DEFAULT_DUCKS;
+  const raw = unlockedDucks && unlockedDucks.length > 0 ? unlockedDucks : [];
+const unlocked = Array.from(new Set([...DEFAULT_DUCKS, ...raw]));
+
 
   const handleTap = (id: string, isLocked: boolean) => {
     if (isLocked) {
@@ -105,11 +107,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     backgroundColor: theme.cardAlt,
   },
-  duckImg: { width: 56, height: 56, marginBottom: 4 },
+  duckImg: { width: 64, height: 64, marginBottom: 4 },
   lockedImg: { opacity: 0.25 },
   duckName: { fontSize: 11, color: theme.text, textAlign: 'center' },
   lockedText: { color: theme.textMuted },
-  rarityLabel: { fontSize: 9, textTransform: 'uppercase', letterSpacing: 1, marginTop: 2 },
+  rarityLabel: { fontSize: 6, textTransform: 'uppercase', letterSpacing: 0.3, marginTop: 2 },
   cancelButton: { padding: 14, alignItems: 'center' },
   cancelText: { color: theme.textSub, fontWeight: '600' },
 });

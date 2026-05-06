@@ -15,6 +15,8 @@ const REVENGE_MULTIPLIER = 2;
 const CHAIN_BONUS = 10;
 const SELF_DUCK_PENALTY = -5;
 
+const DEFAULT_DUCKS = ['classic', 'trail', 'racer'];
+
 function getRankTitle(totalPoints: number): string {
   if (totalPoints >= 200) return 'Supreme Duckinator';
   if (totalPoints >= 50) return 'Quack Assassin';
@@ -26,6 +28,114 @@ function isNightOwl(ts: admin.firestore.Timestamp): boolean {
   const d = ts.toDate();
   const hour = d.getUTCHours();
   return hour >= 22 || hour < 6;
+}
+
+function isEarlyBird(ts: admin.firestore.Timestamp): boolean {
+  const d = ts.toDate();
+  const hour = d.getUTCHours();
+  return hour >= 5 && hour < 6;
+}
+
+/**
+ * Check unlock conditions and return newly earned duck IDs.
+ * Cheap checks (no extra reads) run first; expensive queries only
+ * run if the player doesn't already own that duck.
+ */
+async function checkUnlocks(
+  fromUid: string,
+  fromData: any,
+  totalPoints: number,
+  bestStreak: number,
+  rankTitle: string,
+  isRevenge: boolean,
+  chainLength: number,
+  timestamp: admin.firestore.Timestamp
+): Promise<string[]> {
+  const current = new Set<string>(
+    Array.isArray(fromData?.unlockedDucks) ? fromData.unlockedDucks : DEFAULT_DUCKS
+  );
+  const newDucks: string[] = [];
+
+  // --- Cheap checks (zero extra reads) ---
+
+  // Nerd: 50+ points
+  if (!current.has('nerd') && totalPoints >= 50) {
+    newDucks.push('nerd');
+  }
+
+  // Purple: 200+ points
+  if (!current.has('purple') && totalPoints >= 200) {
+    newDucks.push('purple');
+  }
+
+  // VIP: Supreme Duckinator rank
+  if (!current.has('vip') && rankTitle === 'Supreme Duckinator') {
+    newDucks.push('vip');
+  }
+
+  // Blue: 5+ best streak
+  if (!current.has('blue') && bestStreak >= 5) {
+    newDucks.push('blue');
+  }
+
+  // Red: 3+ chain (current event)
+  if (!current.has('red') && chainLength >= 3) {
+    newDucks.push('red');
+  }
+
+  // Jeep: has jeep nickname on profile
+  if (!current.has('jeep') && fromData?.jeepNickname) {
+    newDucks.push('jeep');
+  }
+
+  // Green: ducked before 6AM (current event)
+  if (!current.has('green') && isEarlyBird(timestamp)) {
+    newDucks.push('green');
+  }
+
+  // --- Expensive checks (extra reads, only if not already unlocked) ---
+
+  // Night: 3+ night ducks (10PM-5AM)
+  if (!current.has('night')) {
+    const nightSnap = await db
+      .collection(DUCK_EVENTS)
+      .where('fromUid', '==', fromUid)
+      .orderBy('timestamp', 'desc')
+      .limit(50)
+      .get();
+    let nightCount = 0;
+    for (const d of nightSnap.docs) {
+      const ts = d.data().timestamp as admin.firestore.Timestamp | undefined;
+      if (ts && isNightOwl(ts)) nightCount++;
+      if (nightCount >= 3) break;
+    }
+    if (nightCount >= 3) newDucks.push('night');
+  }
+
+  // Business: 10+ unique targets
+  if (!current.has('business')) {
+    const targetSnap = await db
+      .collection(DUCK_EVENTS)
+      .where('fromUid', '==', fromUid)
+      .orderBy('timestamp', 'desc')
+      .limit(100)
+      .get();
+    const uniqueTargets = new Set(targetSnap.docs.map((d) => d.data().toUid as string));
+    if (uniqueTargets.size >= 10) newDucks.push('business');
+  }
+
+  // Punk: 3+ revenge events
+  if (!current.has('punk')) {
+    const revengeSnap = await db
+      .collection(DUCK_EVENTS)
+      .where('fromUid', '==', fromUid)
+      .where('isRevenge', '==', true)
+      .limit(3)
+      .get();
+    if (revengeSnap.size >= 3) newDucks.push('punk');
+  }
+
+  return newDucks;
 }
 
 export const processDuckEvent = functions.firestore
@@ -92,12 +202,14 @@ export const processDuckEvent = functions.firestore
 
     const newStreak = (fromData?.currentStreak ?? 0) + 1;
     const newBestStreak = Math.max((fromData?.bestStreak ?? 0), newStreak);
+    const newRankTitle = getRankTitle(fromTotalPoints);
+
     await db.collection(USERS).doc(fromUid).update({
       totalDucksGiven: fromTotalDucksGiven,
       totalPoints: fromTotalPoints,
       currentStreak: newStreak,
       bestStreak: newBestStreak,
-      rankTitle: getRankTitle(fromTotalPoints),
+      rankTitle: newRankTitle,
     });
 
     await db.collection(USERS).doc(toUid).update({
@@ -105,18 +217,53 @@ export const processDuckEvent = functions.firestore
       currentStreak: 0,
     });
 
-    const fromDisplayName = fromData?.displayName ?? fromData?.username ?? 'Someone';
-    const pushToken = toData?.pushToken as string | undefined;
-    if (pushToken && !isSelfDuck) {
+    // --- Duck unlock engine ---
+    if (!isSelfDuck) {
       try {
-        await admin.messaging().send({
-          token: pushToken,
-          notification: {
-            title: "You've been ducked!",
-            body: `You just got ducked by ${fromDisplayName}!`,
-          },
-        });
-      } catch (_) {}
+        const newDucks = await checkUnlocks(
+          fromUid,
+          fromData,
+          fromTotalPoints,
+          newBestStreak,
+          newRankTitle,
+          isRevenge,
+          chainLength,
+          timestamp
+        );
+        // Ensure defaults exist before adding new unlocks.
+        // arrayUnion on a missing field creates it with ONLY the new values,
+        // so we initialize with defaults first if the field doesn't exist.
+        const existingDucks = fromData?.unlockedDucks;
+        if (!Array.isArray(existingDucks)) {
+          await db.collection(USERS).doc(fromUid).update({
+            unlockedDucks: [...DEFAULT_DUCKS, ...newDucks],
+          });
+        } else if (newDucks.length > 0) {
+          await db.collection(USERS).doc(fromUid).update({
+            unlockedDucks: admin.firestore.FieldValue.arrayUnion(...newDucks),
+          });
+        }
+
+        // --- Push notification ---
+        const fromDisplayName = fromData?.displayName ?? fromData?.username ?? 'Someone';
+        const duckType = (data.duckType as string) || 'classic';
+        const pushToken = toData?.pushToken as string | undefined;
+        if (pushToken) {
+          try {
+            await admin.messaging().send({
+              token: pushToken,
+              notification: {
+                title: "You've been ducked!",
+                body: `${fromDisplayName} hit you with a ${duckType.replace(/^\w/, (c) => c.toUpperCase())} Duck!`,
+              },
+            });
+          } catch (_) {
+            /* ignore push failures */
+          }
+        }
+      } catch (err) {
+        functions.logger.error('processDuckEvent unlock/push', err);
+      }
     }
   });
 
