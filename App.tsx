@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -13,7 +13,9 @@ import HomeScreen from './src/screens/HomeScreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+import DuckUnlockedModal from './src/components/DuckUnlockedModal';
 import { theme } from './src/constants/theme';
+import { DEFAULT_DUCKS } from './src/constants/ducks';
 
 const TAB_HOME = require('./assets/tab-home.png');
 const TAB_LEADERBOARD = require('./assets/tab-leaderboard.png');
@@ -86,9 +88,6 @@ function MainTabs() {
           borderTopColor: theme.border,
           borderTopWidth: 1,
         },
-        headerStyle: { backgroundColor: theme.bg },
-        headerTintColor: theme.text,
-        headerTitleStyle: { color: theme.text },
       }}
     >
       <Tab.Screen
@@ -121,6 +120,20 @@ function MainTabs() {
 
 function RootNavigator() {
   const { user, profile, loading, refreshProfile } = useAuth();
+  const [newDucks, setNewDucks] = useState<string[]>([]);
+  const prevDucksRef = useRef<string[] | null>(null);
+
+  useEffect(() => {
+    if (!profile) return;
+    const current = profile.unlockedDucks ?? DEFAULT_DUCKS;
+    const prev = prevDucksRef.current;
+    if (prev !== null && current.length > prev.length) {
+      const prevSet = new Set(prev);
+      const fresh = current.filter((d) => !prevSet.has(d));
+      if (fresh.length > 0) setNewDucks(fresh);
+    }
+    prevDucksRef.current = current;
+  }, [profile?.unlockedDucks]);
 
   if (loading) {
     return (
@@ -149,9 +162,14 @@ function RootNavigator() {
   }
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Main" component={MainTabs} />
-    </Stack.Navigator>
+    <>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Main" component={MainTabs} />
+      </Stack.Navigator>
+      {newDucks.length > 0 ? (
+        <DuckUnlockedModal duckIds={newDucks} onDismiss={() => setNewDucks([])} />
+      ) : null}
+    </>
   );
 }
 
