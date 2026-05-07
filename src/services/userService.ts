@@ -59,7 +59,7 @@ export async function createUserProfile(
 
 export async function updateUserProfile(
   uid: string,
-  updates: Partial<Pick<UserProfile, 'username' | 'displayName' | 'avatarUrl' | 'jeepNickname' | 'jeepColor' | 'onboarded' | 'pushToken'>>
+  updates: Partial<Pick<UserProfile, 'username' | 'displayName' | 'avatarUrl' | 'jeepNickname' | 'jeepColor' | 'jeepYear' | 'jeepModel' | 'mods' | 'instagramHandle' | 'rigPhotoUrl' | 'onboarded' | 'pushToken'>>
 ): Promise<void> {
   const ref = doc(db, USERS, uid);
   await setDoc(ref, updates as Record<string, unknown>, { merge: true });

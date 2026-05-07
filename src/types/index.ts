@@ -5,6 +5,11 @@ export interface UserProfile {
   avatarUrl?: string;
   jeepNickname?: string;
   jeepColor?: string;
+  jeepYear?: string;
+  jeepModel?: string;
+  mods?: string;
+  instagramHandle?: string;
+  rigPhotoUrl?: string;
   totalDucksGiven: number;
   totalDucksReceived: number;
   totalPoints: number;
