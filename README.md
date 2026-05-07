@@ -2,42 +2,277 @@
 
 > **Don't be Wack, Do Quack!**
 >
-> A gamified, IRL duck-sharing game for Jeep owners (and anyone else who wants to get ducked). Scan another player's QR sticker, earn points, climb the leaderboard.
+> A gamified IRL duck-sharing game for Jeep owners. Scan another player's QR sticker, pick a duck to give them, earn points, unlock rare ducks, climb the leaderboard.
 
 ---
 
 ## Status
 
-**Phase 1  — Core gameplay complete.** Native Android dev build running via EAS Build. Ready for polish, then beta testers.
-
-| Area                           | Status |
-|---------------------------------|--------|
-| Auth (signup / signin / persistence / show-password / forgot-password) | ✅     |
-| Onboarding + QR generation                                    | ✅     |
-| Profile (read / edit / realtime cross-device sync)          | ✅     |
-| Scanner (single-fire lock, personalized "You ducked X{" wording)    | ✅     |
-| Cloud Function scoring (first-duck bonus, night owl, revenge, chains)   | ✅     |
-| Weekly leaderboard snapshot (Cloud Function, scheduled Sunday 00:00 UTC)  | ✅     |
-| Three-tab navigation (Home / Leaderboard / Profile)         | ✅     |
-| Firestore rules + indexes deployed                               | ✅     |
-| Native dev build (Android APK via EAS)                       | ✅     |
-| Push notifications                                          | ⚺ Phase 2 |
-| Quack sound / haptic                                           | ⚺ Phase 2 |
-| Web companion (Firebase Hosting)                             | ⚺ Phase 2 |
-| iOS build                                                         | ⚺ Phase 2 |
-| Google Play submission                                      | ⚺ Phase 2 |
+| Feature | Status |
+|---|---|
+| Auth (signup / signin / persistence / show-password / forgot-password) | Done |
+| Onboarding + QR generation | Done |
+| Profile (read / edit / realtime sync / Instagram link / rig bio) | Done |
+| Rig photo upload (Firebase Storage) | Done |
+| Scanner (single-fire lock, duck picker, storied messaging) | Done |
+| Duck inventory (13 types, 4 rarity tiers, unlock engine) | Done |
+| Duck picker modal (choose which duck to give) | Done |
+| Duck unlock celebration modal | Done |
+| Cloud Function scoring (first-duck, night owl, revenge, chains) | Done |
+| Cloud Function unlock engine (auto-unlocks ducks based on play) | Done |
+| Weekly leaderboard snapshot (scheduled Sunday 00:00 UTC) | Done |
+| Three-tab navigation (Home / Leaderboard / Profile) | Done |
+| Recent Ducks feed with duck images inline | Done |
+| Storied event messaging (chain / revenge / night / morning) | Done |
+| Quack sound + haptic feedback on duck | Done |
+| Dark theme (pitch black + yellow) | Done |
+| Custom app icon + splash + tab icons | Done |
+| Web companion at ducku.app/profile/{uid} | Done |
+| Native share sheet ("Share my QR") | Done |
+| EAS dev build (Android APK) | Done |
+| Firestore rules + indexes + storage rules deployed | Done |
+| Push notifications | Pending |
+| iOS build | Pending (Apple Dev account needed) |
+| Google Play submission | Pending |
 
 ---
 
 ## Stack
 
--**Client:** React Native 0.81.5 / Expo SDK 54, TypeScript, React Navigation v7 (stack + bottom tabs)
-- **Auth:** Firebase Auth (email/password, persisted via `@react-native-async-storage`)
+- **Client:** React Native / Expo SDK 54, TypeScript, React Navigation v7
+- **Auth:** Firebase Auth (email/password, persisted via AsyncStorage)
 - **DB:** Cloud Firestore (realtime `onSnapshot` for profile sync)
-- **Backend logic:** Firebase Cloud Functions (v1, TS, Node 20)
-- **Camera + QR scan:** `expo-camera`
-- **QR generation:** `react-native-qrcode-svg`
-- **Build:** EAS Build (profile: `development`, Android APK)
+- **Storage:** Firebase Storage (rig photo uploads)
+- **Backend:** Firebase Cloud Functions (v1, TS, Node 20)
+- **Camera + QR:** expo-camera
+- **QR generation:** react-native-qrcode-svg
+- **Sound:** expo-av (bundled .wav)
+- **Haptics:** expo-haptics
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- (�Nto:** expo-image-picker
+- **Build:** EAS Build (profile: development, Android APK)
+- **Website:** Next.js 16 / Tailwind / Netlify (ducku.app)
 
 ---
 
@@ -45,57 +280,84 @@
 
 ```
 .
-├── App.tsx                  # Root navigator / gates/error boundary
-├── index.tsx                 # Expo entry point
-├── app.json                  # Expo config (slug=duck-u, camera perm, adaptive icon)
-├── eas.json                  # EAS Build profiles (dev / preview / prod)
--├── .env.example              # Firebase public config template
-├── firebase.json             # Firebase CLI config (rules / indexes / functions)
--├── firestore.rules           # Security rules
--├── firestore.indexes.json   # Composite indexes
-├── functions/                # Cloud Functions (TS, Node 20)
+├── App.tsx                   # Root navigator, tab bar, unlock modal
+├── index.tsx                  # Expo entry point
+├── app.json                   # Expo config
+├── eas.json                   # EAS Build profiles
+├── metro.config.js            # Audio asset extensions
+├── firebase.json             # Firebase CLI config
+├── firestore.rules           # Security rules (public profile reads)
+├── firestore.indexes.json    # Composite indexes
+├── storage.rules             # Storage rules (rig photos)
+├── functions/                # Cloud Functions (scoring + unlock engine)
+├── assets/
+│  ├── duck-*.png               # 13 duck illustrations
+│  ├── tab-*.png                # Custom tab bar icons
+│  ├── icon.png                 # App icon
+│  ├── splash.png               # Splash screen
+│  └── sounds/quack.wav         # Quack sound effect
 ├── src/
-│  ├── config/                # Firebase init
--│  ├── constants/             # Env readers
-│  ├── contexts/              # AuthContext (realtime profile sync)
-│  ├── screens/               # Auth / Onboarding / Home / Scanner / Leaderboard / Profile
--│  ├── services/              # duckService / userService
--│  ├── types/                 # UserProfile / DuckEvent / WeeklyLeaderboardDoc
--│  └── utils/qr.ts            # QR payload gen/parse
-└── docs/plans/              # Original design + implementation plans
+│  ├── config/firebase.ts       # Firebase init (AsyncStorage persistence)
+│  ├── constants/
+│  │  ├── theme.ts               # Dark theme colors
+│  │  ├── ducks.ts               # Duck registry (13 types, rarities, unlock hints)
+│  │  └── env.ts                 # Env readers
+│  ├── contexts/AuthContext.tsx  # Realtime profile sync via onSnapshot
+│  ├── components/
+│  │  ├── DuckPicker.tsx         # Duck selection modal
+│  │​​└── DuckUnlockedModal.tsx  # Unlock celebration
+│  ├── screens/
+│  │  ├── AuthScreen.tsx        # Dark theme, show/hide pwd, forgot pwd
+│  │  ├── OnboardingScreen.tsx   # Duck name + QR generation
+│  │  ├── HomeScreen.tsx         # Stats, scan-a-duck CTA, recent feed
+│  │  ├── ScannerScreen.tsx      # Camera, duck picker, quack+haptic
+│  │  ├── LeaderboardScreen.tsx  # Weekly + all-time
+│  │  └── ProfileScreen.tsx      # Bio, rig details, QR, share
+│  ├── services/
+│  │  ├── duckService.ts         # recordDuck + getRecentDucks
+│  │  ├── userService.ts         # CRUD + leaderboards
+│  │  └── photoService.ts        # Rig photo upload to Storage
+│  ├── types/index.ts           # UserProfile, DuckEvent, etc.
+│  └── utils/
+│     ├── qr.ts                   # QR payload gen/parse
+│     └── storyMessages.ts        # Storied headlines + feed lines
+└── docs/plans/               # Original design + implementation plans
 ```
 
 ---
 
-## Data model
+## Duck inventory
 
-**`users/{uid}`**
-- `uid`, `username`, `displayName`, `avatarUrl`, `jeepNickname`, `jeepColor`
-- `totalDucksGiven`, `totalDucksReceived`, `totalPoints`
-- `currentStreak`, `bestStreak`
-- `rankTitle` — derived from `totalPoints` (Sitting Duck / Quack Lord / Quack Assassin / Supreme Duckinator)
-- `badges[]`, `onboarded`, `pushToken` (Phase 2)
+13 unique duck types across 4 rarity tiers:
 
-**`duckEvents/{eventId}`**  (append-only)
-- `fromUid`, `toUid`, `timestamp`
-- Written by scanner; Cloud Function fills in `pointsAwarded`, `isRevenge`, `chainLength` on create.
-
-**`leaderboards/{weekStart}_{userId}`**
-- `weekStart` (ISO YYYY-MM-DD, UTC Monday), `userId`, `score`, `rank`
-- Generated every Sunday at 00:00 UTC by `weeklyLeaderboardSnapshot`.
+| Duck | Rarity | Unlock Condition |
+|---|---|---|
+| Classic | Common | Starter |
+| Trail | Common | Starter |
+| Racer | Common | Starter |
+| Night | Uncommon | 3 night ducks (10PM-5AM) |
+| Nerd | Uncommon | 50+ total points |
+| Jeep | Uncommon | Add Jeep nickname to profile |
+| Business | Uncommon | Duck 10 different people |
+| Punk | Rare | Get revenge on 3 different players |
+| Blue | Rare | Hit a 5-duck streak |
+| Green | Rare | Duck someone before 6AM |
+| Red | Rare | Land a 3+ chain |
+| Purple | Rare | 200+ total points |
+| VIP | Legendary | Reach Supreme Duckinator rank |
 
 ---
 
-## Scoring rules (source of truth: `functions/src/index.ts`)
+## Scoring rules
 
-| Event                         | Points      |
-|-------------------------------|-------------|
-| First time ducking a new user | +5          |
-| Regular duck                  | +3          |
-| Night Owl bonus (10PM – 6AM UTC) | +2          |
+| Event | Points |
+|---|---|
+| First time ducking a new user | +5 |
+| Regular duck | +3 |
+| Night Owl bonus (10PM-6AM UTC) | +2 |
 | Revenge (they ducked you first) | double points |
-| Duck chain (3–+ ducks in a row) | +10 bonus + double points |
-| Self-duck (shame!)             | –5           |
+| Duck chain (3+ in a row) | +10 bonus + double |
+| Self-duck (shame!) | -5 |
 
 ---
 
@@ -103,75 +365,57 @@
 
 ### Prerequisites
 - Node 20.19+
-- Firebase CLI (`npm i -g firebase-tools`)  — logged in to the `duck-u` project
-- EAS CLI (`npm i -g eas-cli`)  — logged in as `onlydanz`
+- Firebase CLI (`npm i -g firebase-tools`)
+- EAS CLI (`npm i -g eas-cli`)
 
 ### Setup
 
 ```sh
 npm install
 cp .env.example .env
-# Edit .env with firebase project config (apiKey, projectId, etc.)
+# Edit .env with Firebase project config
 ```
 
-### Run client (dev build mode)
+### Run client (dev build)
 
 ```sh
 npx expo start --dev-client
 ```
-Open the installed \"Duck U\" APK on your Android device (not Expo Go).
 
-### Run Cloud Functions build check
-
-```sh
-cd functions
-npm run build
-```
-
-### Deploy Firebase rules / indexes / functions
+### Deploy Firebase
 
 ```sh
 firebase deploy --only firestore:rules,firestore:indexes
+firebase deploy --only storage
 firebase deploy --only functions
 ```
 
-### Build a new Android dev APK
+### Build Android dev APK
 
 ```sh
-expo start --dev-client   # if running
-Ctrl+C
 eas build --profile development --platform android
 ```
 
 ---
 
-## Push notifications
+## Web companion
 
-**Not wired up yet (Phase 2).**  The Cloud Function already attempts FCM sends to `users.{uid}.pushToken` but the client never registers one.  To add:
-
-1. `npx expo install expo-notifications`
-2. On app launch, request permission + fetch Expo push token, write to `users/{uid}.pushToken`.
-3. Switch the Cloud Function from raw `admin.messaging()` to Expo's push API (https://expo.dev/notifications).
-4. Test end-to-end in the dev build.
-
----
-
-## Known issues
-
-- **Engine warnings** for packages preferring Node ≥ 20.19.4. Current Node is 20.19.0. Cosmetic, non-blocking.
-- **12 moderate npm vulnerabilities** from transitive RN deps. Dependabot will surface patches as they ship upstream.
-- **Obsolete `expo-av` warning**: `expo-av` is deprecated in SDK 54, replaced by `expo-audio`/`expo-video`. Cleanup due in Phase 2.
-- **Liner-full \"Text strings must be rendered within <Text>\" dev-warnings** (Expo Go): Gone in dev build.
+Each user has a public profile page at `https://ducku.app/profile/{uid}` showing their name, rank, stats, and a scannable QR code. Built with Next.js 16 / Tailwind, hosted on Netlify. Source: [Danticipation/Duck-U-Website](https://github.com/Danticipation/Duck-U-Website).
 
 ---
 
 ## Next steps
 
-1. Polish (now): quack sound, haptic buzz on duck, recent ducks feed, empty-state copy, icon polish.
-2. Beta test with 5–10 real humans (share the EAS build link).
-3. Push notifications (Phase 2).
-4. Web companion (Firebase Hosting) — profile pages at `ducku.app/profile/{uid}` that anyone can scan, whether they installed the app or not.
+1. Push notifications (makes getting ducked buzz your pocket)
+2. Tappable ducker link in feed (tap to view profile + plot revenge)
+3. iOS build (requires Apple Developer account)
+4. Google Play submission
+5. Global activity feed
+6. Location tagging on duck events
+7. Proximity signal ("2 players nearby")
+8. Rivalry system (auto-generated top rival)
+9. Cosmetic monetization (profile themes, special duck skins)
 
 ---
 
-_Consolidated from [Danticipation/Duck-U](https://github.com/Danticipation/Duck-U) (archived) into this repo 2026-04-28.  Original design plans under `docs/plans/` are historical — refer to this README for current state._
+_Consolidated from [Danticipation/Duck-U](https://github.com/Danticipation/Duck-U) (archived) on 2026-04-28. Original design plans under `docs/plans/`._

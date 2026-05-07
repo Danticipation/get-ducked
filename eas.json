@@ -13,18 +13,6 @@
     },
     "production": {
       "autoIncrement": true
-    },
-    "development:ios": {
-      "developmentClient": true,
-      "distribution": "internal",
-      "platform": "ios",
-      "ios": {
-        "simulator": false
-      }
-    },
-    "preview:ios": {
-      "distribution": "internal",
-      "platform": "ios"
     }
   },
   "submit": {

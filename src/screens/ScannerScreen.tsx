@@ -24,7 +24,13 @@ const QUACK = require('../../assets/sounds/quack.wav');
 
 async function playQuack() {
   try {
+    await Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      shouldDuckAndroid: true,
+      staysActiveInBackground: false,
+    });
     const { sound } = await Audio.Sound.createAsync(QUACK);
+    await sound.setVolumeAsync(1.0);
     await sound.playAsync();
     sound.setOnPlaybackStatusUpdate((s) => {
       if (s.isLoaded && s.didJustFinish) sound.unloadAsync().catch(() => {});
