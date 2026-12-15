@@ -2,8 +2,10 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Share, Image, Linking } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 let ImagePicker: any = null;
-import { signOut } from 'firebase/auth';
-import { auth } from '../config/firebase';
+import { deleteUser, signOut } from 'firebase/auth';
+import { deleteDoc, doc } from 'firebase/firestore';
+import { deleteObject, ref } from 'firebase/storage';
+import { auth, db, storage } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { updateUserProfile } from '../services/userService';
 import { uploadRigPhoto } from '../services/photoService';
@@ -83,6 +85,33 @@ export default function ProfileScreen() {
     try { await Share.share({ message: `Duck ${profile?.displayName || 'me'} on Duck U: ${url}`, url, title: 'Duck me' }); } catch (e) {}
   };
 
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+    Alert.alert(
+      'Delete account?',
+      'This removes your profile and signs you out. You may need to sign in again first.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              try {
+                await deleteObject(ref(storage, `rigPhotos/${user.uid}.jpg`));
+              } catch (_) {}
+              await deleteDoc(doc(db, 'users', user.uid));
+              await deleteUser(user);
+            } catch (e) {
+              const msg = e instanceof Error ? e.message : 'Delete failed.';
+              Alert.alert('Delete failed', msg);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   if (!profile || !user) return null;
   const qrValue = getProfileQRPayload(user.uid);
   const cs = profile.currentStreak ?? 0;
@@ -158,7 +187,9 @@ export default function ProfileScreen() {
       <Text style={s.qrHint}>Print it. Share it. Get ducked.</Text>
       <View style={s.qrW}><QRCode value={qrValue} size={200} backgroundColor="#fff" color="#0A0A0A" /></View>
       <TouchableOpacity style={s.btn} onPress={handleShareQR} activeOpacity={0.7}><Text style={s.btnT}>Share my QR</Text></TouchableOpacity>
-      <TouchableOpacity style={s.db} onPress={()=>Alert.alert('Delete my data','Contact support for full deletion.')} activeOpacity={0.7}><Text style={s.dbT}>Data deletion</Text></TouchableOpacity>
+      <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/privacy')} activeOpacity={0.7}><Text style={s.dbT}>Privacy Policy</Text></TouchableOpacity>
+      <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/terms')} activeOpacity={0.7}><Text style={s.dbT}>Terms</Text></TouchableOpacity>
+      <TouchableOpacity style={s.db} onPress={handleDeleteAccount} activeOpacity={0.7}><Text style={s.dbT}>Delete my account</Text></TouchableOpacity>
       <TouchableOpacity style={s.so} onPress={()=>signOut(auth)} activeOpacity={0.7}><Text style={s.soT}>Sign out</Text></TouchableOpacity>
     </ScrollView>
   );

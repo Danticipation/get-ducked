@@ -13,6 +13,7 @@ import {
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
@@ -50,12 +51,19 @@ export default function AuthScreen() {
       Alert.alert('Oops', 'Enter email and password');
       return;
     }
+    if (isSignUp && password.length < 8) {
+      Alert.alert('Password too short', 'Use at least 8 characters.');
+      return;
+    }
     setLoading(true);
     try {
       if (isSignUp) {
         await createUserWithEmailAndPassword(auth, email.trim(), password);
         const user = auth.currentUser;
         if (user) {
+          try {
+            await sendEmailVerification(user);
+          } catch (_) {}
           const profile = await getUserProfile(user.uid);
           if (!profile) {
             try {
