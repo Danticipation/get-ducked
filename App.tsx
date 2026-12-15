@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, Text, ActivityIndicator, StyleSheet, Image } from 'react-native';
@@ -16,6 +16,7 @@ import ProfileScreen from './src/screens/ProfileScreen';
 import DuckUnlockedModal from './src/components/DuckUnlockedModal';
 import { theme } from './src/constants/theme';
 import { DEFAULT_DUCKS } from './src/constants/ducks';
+import { registerForPushNotificationsAsync } from './src/services/notificationService';
 
 const TAB_HOME = require('./assets/tab-home.png');
 const TAB_LEADERBOARD = require('./assets/tab-leaderboard.png');
@@ -124,6 +125,11 @@ function RootNavigator() {
   const prevDucksRef = useRef<string[] | null>(null);
 
   useEffect(() => {
+    if (!user?.uid) return;
+    void registerForPushNotificationsAsync(user.uid);
+  }, [user?.uid]);
+
+  useEffect(() => {
     if (!profile) return;
     const current = profile.unlockedDucks ?? DEFAULT_DUCKS;
     const prev = prevDucksRef.current;
@@ -173,13 +179,30 @@ function RootNavigator() {
   );
 }
 
+const linking: LinkingOptions<any> = {
+  prefixes: ['ducku://', 'https://ducku.app'],
+  config: {
+    screens: {
+      Auth: 'auth',
+      Onboarding: 'onboarding',
+      Main: {
+        screens: {
+          Home: 'home',
+          Leaderboard: 'leaderboard',
+          Profile: 'profile',
+        },
+      },
+    },
+  },
+};
+
 export default function App() {
   return (
     <SafeAreaProvider>
       <AppErrorBoundary>
         <FirebaseConfigGuard>
           <AuthProvider>
-            <NavigationContainer>
+            <NavigationContainer linking={linking}>
               <RootNavigator />
             </NavigationContainer>
           </AuthProvider>

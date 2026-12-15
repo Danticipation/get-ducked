@@ -8,16 +8,37 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
     match /users/{userId} {
-      // PUBLIC READ: single user docs can be read by anyone (public profiles)
-      // while collection list queries remain restricted.
       allow get: if true;
       allow list: if isAuth();
-      allow create: if isOwner(userId);
-      allow update, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.totalPoints == 0
+        && request.resource.data.totalDucksGiven == 0
+        && request.resource.data.totalDucksReceived == 0;
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'uid',
+          'totalPoints',
+          'totalDucksGiven',
+          'totalDucksReceived',
+          'currentStreak',
+          'bestStreak',
+          'rankTitle',
+          'badges',
+          'isAdmin',
+          'unlockedDucks'
+        ]);
+      allow delete: if isOwner(userId);
     }
     match /duckEvents/{eventId} {
       allow read: if isAuth();
-      allow create: if isAuth();
+      allow create: if isAuth()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid.size() > 0
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'duckType', 'timestamp', 'location'])
+        && (!('duckType' in request.resource.data) || request.resource.data.duckType is string)
+        && (!('location' in request.resource.data) || request.resource.data.location == null || request.resource.data.location is map);
       allow update, delete: if false;
     }
     match /leaderboards/{docId} {
