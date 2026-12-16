@@ -187,7 +187,10 @@ export default function ProfileScreen() {
       <Text style={s.qrHint}>Print it. Share it. Get ducked.</Text>
       <View style={s.qrW}><QRCode value={qrValue} size={200} backgroundColor="#fff" color="#0A0A0A" /></View>
       <TouchableOpacity style={s.btn} onPress={handleShareQR} activeOpacity={0.7}><Text style={s.btnT}>Share my QR</Text></TouchableOpacity>
-      <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/privacy')} activeOpacity={0.7}><Text style={s.dbT}>Privacy Policy</Text></TouchableOpacity>
+      <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/privacy')} activeOpacity={0.7}><Text style={s.dbT}>Privacy Policy</Text>
+      <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL(`https://ducku.app/profile/${user.uid}`)} activeOpacity={0.7}><Text style={s.webBtnT}>View my web card</Text></TouchableOpacity>
+      <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL('https://ducku.app/#merch')} activeOpacity={0.7}><Text style={s.webBtnT}>Order rig QR sticker</Text></TouchableOpacity>
+</TouchableOpacity>
       <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/terms')} activeOpacity={0.7}><Text style={s.dbT}>Terms</Text></TouchableOpacity>
       <TouchableOpacity style={s.db} onPress={handleDeleteAccount} activeOpacity={0.7}><Text style={s.dbT}>Delete my account</Text></TouchableOpacity>
       <TouchableOpacity style={s.so} onPress={()=>signOut(auth)} activeOpacity={0.7}><Text style={s.soT}>Sign out</Text></TouchableOpacity>
@@ -234,6 +237,8 @@ const s = StyleSheet.create({
   chipTA:{color:theme.bg,fontWeight:'600'},
   btn:{backgroundColor:theme.accent,padding:16,borderRadius:10,alignItems:'center',marginBottom:8},
   btnT:{color:theme.bg,fontWeight:'700'},
+  webBtn:{borderWidth:1.5,borderColor:theme.accent,padding:14,borderRadius:10,alignItems:'center',marginBottom:8},
+  webBtnT:{color:theme.accent,fontWeight:'700'},
   obtn:{padding:14,alignItems:'center',marginBottom:12},
   obtnT:{color:theme.accent,fontWeight:'600'},
   qrHint:{fontSize:12,color:theme.textMuted,textAlign:'center',marginBottom:12,fontStyle:'italic'},

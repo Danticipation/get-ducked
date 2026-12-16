@@ -7,6 +7,7 @@ import {
   Alert,
   ActivityIndicator,
   Image,
+  Share,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
@@ -16,7 +17,7 @@ import { parseProfileFromQR } from '../utils/qr';
 import { recordDuck } from '../services/duckService';
 import { getUserProfile } from '../services/userService';
 import { postScanHeadline } from '../utils/storyMessages';
-import { DUCK_REGISTRY, DUCK_IMAGES, DEFAULT_DUCKS } from '../constants/ducks';
+import { DUCK_REGISTRY, DUCK_IMAGES } from '../constants/ducks';
 import DuckPicker from '../components/DuckPicker';
 import { theme } from '../constants/theme';
 
@@ -63,6 +64,7 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
     points?: number;
     tags?: string[];
     duckType?: string;
+    duckName?: string;
   } | null>(null);
   const { user, profile } = useAuth();
   const scanLockRef = useRef(false);
@@ -90,6 +92,8 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
             headline: postScanHeadline({ targetName: 'yourself', isSelfDuck: true }),
             points: result.pointsAwarded ?? -5,
             tags: ['self-duck'],
+            duckType: 'classic',
+            duckName: 'Classic Duck',
           });
           setStage('result');
         } catch (e) {
@@ -146,6 +150,7 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
           points: pts,
           tags,
           duckType: duckId,
+          duckName: duckInfo?.name || 'Classic Duck',
         });
         setStage('result');
       } catch (e) {
@@ -157,6 +162,27 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
     },
     [user, pendingTarget]
   );
+
+  const handleShareResult = useCallback(async () => {
+    if (!lastResult || !user) return;
+    const ptsText =
+      lastResult.points != null
+        ? ` (${lastResult.points >= 0 ? '+' : ''}${lastResult.points} pts)`
+        : '';
+    const tagsText =
+      lastResult.tags && lastResult.tags.length > 0
+        ? ` ${lastResult.tags.map((t) => `#${t}`).join(' ')}`
+        : '';
+    const duckLabel = lastResult.duckName ? ` [${lastResult.duckName}]` : '';
+    const profileUrl = `https://ducku.app/profile/${user.uid}`;
+    const message = `${lastResult.headline}${duckLabel}${ptsText}${tagsText}\nJoin me on Duck U: ${profileUrl}`;
+
+    try {
+      await Share.share({ message, url: profileUrl });
+    } catch (_) {
+      // User dismissed share sheet or share unavailable.
+    }
+  }, [lastResult, user]);
 
   const resetScanner = () => {
     setLastResult(null);
@@ -217,9 +243,14 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
             {lastResult.points != null ? (
               <Text style={styles.points}>{lastResult.points >= 0 ? '+' : ''}{lastResult.points} pts</Text>
             ) : null}
-            <TouchableOpacity style={styles.button} onPress={resetScanner} activeOpacity={0.7}>
-              <Text style={styles.buttonText}>Scan again</Text>
-            </TouchableOpacity>
+            <View style={styles.resultActions}>
+              <TouchableOpacity style={styles.shareButton} onPress={handleShareResult} activeOpacity={0.7}>
+                <Text style={styles.shareButtonText}>Share / Brag</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.button} onPress={resetScanner} activeOpacity={0.7}>
+                <Text style={styles.buttonText}>Scan again</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         ) : null}
       </View>
@@ -239,8 +270,18 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: theme.bg },
   message: { color: theme.text, marginBottom: 16, textAlign: 'center' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, padding: 24, justifyContent: 'space-between' },
-  button: { backgroundColor: theme.accent, padding: 16, borderRadius: 10, alignItems: 'center' },
+  resultActions: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  button: { backgroundColor: theme.accent, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 10, alignItems: 'center' },
   buttonText: { color: theme.bg, fontWeight: '700' },
+  shareButton: {
+    borderWidth: 1.5,
+    borderColor: theme.accent,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  shareButtonText: { color: theme.accent, fontWeight: '700' },
   backButton: { backgroundColor: 'rgba(0,0,0,0.5)', padding: 12, borderRadius: 8, alignSelf: 'flex-start', marginTop: 40 },
   backButtonText: { color: theme.text, fontWeight: '600' },
   resultCard: { backgroundColor: 'rgba(10,10,10,0.85)', padding: 24, borderRadius: 16, alignItems: 'center', gap: 6 },

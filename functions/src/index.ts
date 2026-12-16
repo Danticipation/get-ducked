@@ -244,21 +244,43 @@ export const processDuckEvent = functions.firestore
           });
         }
 
-        // --- Push notification ---
+       // --- Push notification ---
         const fromDisplayName = fromData?.displayName ?? fromData?.username ?? 'Someone';
         const duckType = (data.duckType as string) || 'classic';
+        const duckLabel = duckType.replace(/^\w/, (c) => c.toUpperCase());
         const pushToken = toData?.pushToken as string | undefined;
         if (pushToken) {
+          const title = isRevenge ? '🔥 REVENGE DUCK!' : "🦆 You've been ducked!";
+          const body = isRevenge
+            ? `${fromDisplayName} got you back with a ${duckLabel} Duck (${points} pts)!`
+            : `${fromDisplayName} dropped a ${duckLabel} Duck on you—scan them back for 2x Revenge!`;
+
           try {
-            await admin.messaging().send({
-              token: pushToken,
-              notification: {
-                title: "You've been ducked!",
-                body: `${fromDisplayName} hit you with a ${duckType.replace(/^\w/, (c) => c.toUpperCase())} Duck!`,
-              },
-            });
-          } catch (_) {
-            /* ignore push failures */
+            if (pushToken.startsWith('ExponentPushToken[') || pushToken.startsWith('ExpoPushToken[')) {
+              await fetch('https://exp.host/--/api/v2/push/send', {
+                method: 'POST',
+                headers: {
+                  'Accept': 'application/json',
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  to: pushToken,
+                  sound: 'default',
+                  title,
+                  body,
+                  channelId: 'default',
+                  data: { eventId, fromUid, duckType, isRevenge },
+                }),
+              });
+            } else {
+              await admin.messaging().send({
+                token: pushToken,
+                notification: { title, body },
+                data: { eventId, fromUid, duckType, isRevenge: String(isRevenge) },
+              });
+            }
+         } catch (pushErr) {
+            functions.logger.warn('Push notification failed', pushErr);
           }
         }
       } catch (err) {

@@ -23,6 +23,18 @@ function formatTimeAgo(ms: number): string {
   return Math.floor(diff / (24 * 3600000)) + 'd ago';
 }
 
+function getRevengeTarget(recent: RecentDuckEntry[]): RecentDuckEntry | null {
+  const seen = new Set<string>();
+  for (const entry of recent) {
+    if (!entry.otherUid || seen.has(entry.otherUid)) continue;
+    seen.add(entry.otherUid);
+    if (entry.direction === 'received') {
+      return entry;
+    }
+  }
+  return null;
+}
+
 export default function HomeScreen({ onScanPress }: { onScanPress: () => void }) {
   const { user, profile } = useAuth();
   const streak = profile?.currentStreak ?? 0;
@@ -33,6 +45,8 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
   const [recent, setRecent] = useState<RecentDuckEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const revengeTarget = getRevengeTarget(recent);
 
   const loadRecent = useCallback(async () => {
     if (!user) return;
@@ -79,6 +93,27 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
           <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Got ducked</Text>
         </View>
       </View>
+
+      {revengeTarget ? (
+        <TouchableOpacity style={styles.revengeCard} onPress={onScanPress} activeOpacity={0.8}>
+          <Image
+            source={
+              revengeTarget.duckType && DUCK_IMAGES[revengeTarget.duckType]
+                ? DUCK_IMAGES[revengeTarget.duckType]
+                : DUCK_IMAGES.classic
+            }
+            style={styles.revengeDuck}
+            resizeMode="contain"
+          />
+          <View style={styles.revengeTextWrap}>
+            <Text style={styles.revengeBadge}>REVENGE READY · 2X PTS</Text>
+            <Text style={styles.revengeTitle} numberOfLines={1}>
+              {revengeTarget.otherDisplayName} ducked you {formatTimeAgo(revengeTarget.timestampMs)}
+            </Text>
+            <Text style={styles.revengeSub}>Tap to hunt &amp; scan them back</Text>
+          </View>
+        </TouchableOpacity>
+      ) : null}
 
       <TouchableOpacity style={styles.scanButton} onPress={onScanPress} activeOpacity={0.7}>
         <Text style={styles.scanButtonText}>Scan a duck</Text>
@@ -141,6 +176,27 @@ const styles = StyleSheet.create({
   statItem: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   statValue: { fontSize: 22, fontWeight: 'bold', color: theme.accent },
   statLabel: { fontSize: 12, color: theme.textSub, marginTop: 2, textAlign: 'center' },
+  revengeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.card,
+    borderWidth: 1.5,
+    borderColor: theme.accent,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+  },
+  revengeDuck: { width: 44, height: 44, marginRight: 12 },
+  revengeTextWrap: { flex: 1 },
+  revengeBadge: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: theme.accent,
+    letterSpacing: 0.8,
+    marginBottom: 2,
+  },
+  revengeTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
+  revengeSub: { fontSize: 12, color: theme.textSub, marginTop: 2 },
   scanButton: {
     backgroundColor: theme.accent,
     padding: 20,

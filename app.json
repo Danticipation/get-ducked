@@ -15,7 +15,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.onlydanz.ducku"
+      "bundleIdentifier": "com.onlydanz.ducku",
+      "associatedDomains": [
+        "applinks:ducku.app"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -30,7 +33,24 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.POST_NOTIFICATIONS"
       ],
-      "package": "com.onlydanz.ducku"
+      "package": "com.onlydanz.ducku",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "ducku.app",
+              "pathPrefix": "/profile"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/icon.png"
