@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import { Audio } from 'expo-av';
+import { useAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useAuth } from '../contexts/AuthContext';
 import { parseProfileFromQR } from '../utils/qr';
 import { recordDuck } from '../services/duckService';
@@ -23,23 +23,6 @@ import { theme } from '../constants/theme';
 
 const QUACK = require('../../assets/sounds/quack.wav');
 
-async function playQuack() {
-  try {
-    await Audio.setAudioModeAsync({
-      playsInSilentModeIOS: true,
-      shouldDuckAndroid: true,
-      staysActiveInBackground: false,
-    });
-    const { sound } = await Audio.Sound.createAsync(QUACK);
-    await sound.setVolumeAsync(1.0);
-    await sound.playAsync();
-    sound.setOnPlaybackStatusUpdate((s) => {
-      if (s.isLoaded && s.didJustFinish) sound.unloadAsync().catch(() => {});
-    });
-  } catch (e) {
-    console.warn('quack failed:', e);
-  }
-}
 
 async function successBuzz() {
   try { await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch (_) {}
@@ -68,6 +51,17 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
   } | null>(null);
   const { user, profile } = useAuth();
   const scanLockRef = useRef(false);
+  const quackPlayer = useAudioPlayer(QUACK);
+
+  const playQuack = useCallback(async () => {
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true });
+      await quackPlayer.seekTo(0);
+      quackPlayer.play();
+    } catch (e) {
+      console.warn('quack failed:', e);
+    }
+  }, [quackPlayer]);
 
   const handleBarCodeScanned = useCallback(
     async ({ data }: { data: string }) => {
@@ -160,7 +154,7 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
         resetScanner();
       }
     },
-    [user, pendingTarget]
+    [user, pendingTarget, playQuack]
   );
 
   const handleShareResult = useCallback(async () => {
