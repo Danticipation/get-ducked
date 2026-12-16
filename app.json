@@ -17,8 +17,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.onlydanz.ducku",
       "associatedDomains": [
-        "applinks:ducku.app"
-      ]
+      "applinks:ducku.app"
+      ],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
