@@ -8,6 +8,7 @@ import {
   ScrollView,
   RefreshControl,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import { getRecentDucks, RecentDuckEntry } from '../services/duckService';
 import { feedLine, taglineForRank } from '../utils/storyMessages';
@@ -23,10 +24,10 @@ function formatTimeAgo(ms: number): string {
   return Math.floor(diff / (24 * 3600000)) + 'd ago';
 }
 
-function getRevengeTarget(recent: RecentDuckEntry[]): RecentDuckEntry | null {
+function getRevengeTarget(recent: RecentDuckEntry[], currentUid?: string): RecentDuckEntry | null {
   const seen = new Set<string>();
   for (const entry of recent) {
-    if (!entry.otherUid || seen.has(entry.otherUid)) continue;
+    if (!entry.otherUid || entry.otherUid === currentUid || seen.has(entry.otherUid)) continue;
     seen.add(entry.otherUid);
     if (entry.direction === 'received') {
       return entry;
@@ -46,7 +47,11 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const revengeTarget = getRevengeTarget(recent);
+  const revengeTarget = getRevengeTarget(recent, user?.uid);
+  const displayRecent = recent.filter((e, i, arr) => {
+    if (e.otherUid === user?.uid && e.direction === 'received') return false;
+    return arr.findIndex((x) => x.eventId === e.eventId && x.direction === e.direction) === i;
+  });
 
   const loadRecent = useCallback(async () => {
     if (!user) return;
@@ -71,96 +76,102 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
-    >
-      <Text style={styles.title}>Duck U</Text>
-      <Text style={styles.tagline}>{tagline}</Text>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
+      >
+        <Text style={styles.title}>Duck U</Text>
+        <Text style={styles.tagline}>{tagline}</Text>
 
-      <View style={styles.statsCard}>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{streak}</Text>
-          <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Streak</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{given}</Text>
-          <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Ducked</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{ducked}</Text>
-          <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Got ducked</Text>
-        </View>
-      </View>
-
-      {revengeTarget ? (
-        <TouchableOpacity style={styles.revengeCard} onPress={onScanPress} activeOpacity={0.8}>
-          <Image
-            source={
-              revengeTarget.duckType && DUCK_IMAGES[revengeTarget.duckType]
-                ? DUCK_IMAGES[revengeTarget.duckType]
-                : DUCK_IMAGES.classic
-            }
-            style={styles.revengeDuck}
-            resizeMode="contain"
-          />
-          <View style={styles.revengeTextWrap}>
-            <Text style={styles.revengeBadge}>REVENGE READY · 2X PTS</Text>
-            <Text style={styles.revengeTitle} numberOfLines={1}>
-              {revengeTarget.otherDisplayName} ducked you {formatTimeAgo(revengeTarget.timestampMs)}
-            </Text>
-            <Text style={styles.revengeSub}>Tap to hunt &amp; scan them back</Text>
+        <View style={styles.statsCard}>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{streak}</Text>
+            <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Streak</Text>
           </View>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{given}</Text>
+            <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Ducked</Text>
+          </View>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{ducked}</Text>
+            <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Got ducked</Text>
+          </View>
+        </View>
+
+        {revengeTarget ? (
+          <TouchableOpacity style={styles.revengeCard} onPress={onScanPress} activeOpacity={0.8}>
+            <Image
+              source={
+                revengeTarget.duckType && DUCK_IMAGES[revengeTarget.duckType]
+                  ? DUCK_IMAGES[revengeTarget.duckType]
+                  : DUCK_IMAGES.classic
+              }
+              style={styles.revengeDuck}
+              resizeMode="contain"
+            />
+            <View style={styles.revengeTextWrap}>
+              <Text style={styles.revengeBadge}>REVENGE READY · 2X PTS</Text>
+              <Text style={styles.revengeTitle} numberOfLines={1}>
+                {revengeTarget.otherDisplayName} ducked you {formatTimeAgo(revengeTarget.timestampMs)}
+              </Text>
+              <Text style={styles.revengeSub}>Tap to hunt &amp; scan them back</Text>
+            </View>
+          </TouchableOpacity>
+        ) : null}
+
+        <TouchableOpacity style={styles.scanButton} onPress={onScanPress} activeOpacity={0.7}>
+          <Text style={styles.scanButtonText}>Scan a duck</Text>
         </TouchableOpacity>
-      ) : null}
 
-      <TouchableOpacity style={styles.scanButton} onPress={onScanPress} activeOpacity={0.7}>
-        <Text style={styles.scanButtonText}>Scan a duck</Text>
-      </TouchableOpacity>
+        <Text style={styles.sectionTitle}>Recent Ducks</Text>
 
-      <Text style={styles.sectionTitle}>Recent Ducks</Text>
-
-      {loading ? null : recent.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>No ducks yet.</Text>
-          <Text style={styles.emptyBody}>
-            Print your QR from the Profile tab, slap it on your Jeep, and go find someone to duck.
-          </Text>
-        </View>
-      ) : (
-        <View style={styles.feed}>
-          {recent.map((e, index) => {
-            const duckImg = e.duckType && DUCK_IMAGES[e.duckType] ? DUCK_IMAGES[e.duckType] : DUCK_IMAGES.classic;
-            return (
-              <View key={`${e.eventId}_${e.direction}_${index}`} style={styles.feedRow}>
-                <Image source={duckImg} style={styles.feedDuck} resizeMode="contain" />
-                <View style={styles.feedMiddle}>
-                  <Text style={styles.feedText}>
-                    {feedLine({
-                      direction: e.direction,
-                      otherName: e.otherDisplayName,
-                      isRevenge: e.isRevenge,
-                      timestampMs: e.timestampMs,
-                    })}
-                  </Text>
-                  <Text style={styles.feedTime}>{formatTimeAgo(e.timestampMs)}</Text>
+        {loading ? null : displayRecent.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No ducks yet.</Text>
+            <Text style={styles.emptyBody}>
+              Print your QR from the Profile tab, slap it on your Jeep, and go find someone to duck.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.feed}>
+            {displayRecent.map((e, index) => {
+              const duckImg = e.duckType && DUCK_IMAGES[e.duckType] ? DUCK_IMAGES[e.duckType] : DUCK_IMAGES.classic;
+              const isSelfDuck = e.otherUid === user?.uid;
+              return (
+                <View key={`${e.eventId}_${e.direction}_${index}`} style={styles.feedRow}>
+                  <Image source={duckImg} style={styles.feedDuck} resizeMode="contain" />
+                  <View style={styles.feedMiddle}>
+                    <Text style={styles.feedText}>
+                      {isSelfDuck
+                        ? 'You ducked yourself. Shame.'
+                        : feedLine({
+                            direction: e.direction,
+                            otherName: e.otherDisplayName,
+                            isRevenge: e.isRevenge,
+                            timestampMs: e.timestampMs,
+                          })}
+                    </Text>
+                    <Text style={styles.feedTime}>{formatTimeAgo(e.timestampMs)}</Text>
+                  </View>
+                  {e.pointsAwarded != null ? (
+                    <Text style={[styles.feedPoints, e.pointsAwarded < 0 ? styles.feedPointsNeg : null]}>
+                      {e.pointsAwarded >= 0 ? '+' : ''}{e.pointsAwarded}
+                    </Text>
+                  ) : null}
                 </View>
-                {e.pointsAwarded != null ? (
-                  <Text style={[styles.feedPoints, e.pointsAwarded < 0 ? styles.feedPointsNeg : null]}>
-                    {e.pointsAwarded >= 0 ? '+' : ''}{e.pointsAwarded}
-                  </Text>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-      )}
-    </ScrollView>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.bg },
   container: { flex: 1, backgroundColor: theme.bg },
   content: { padding: 20, paddingBottom: 48 },
   title: { fontSize: 28, fontWeight: '900', textAlign: 'center', color: theme.accent },

@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Share, Image, Linking } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 let ImagePicker: any = null;
 import { deleteUser, signOut } from 'firebase/auth';
@@ -66,7 +67,7 @@ export default function ProfileScreen() {
         Alert.alert('Not available', 'Photo upload requires a newer app build. Coming soon!');
         return;
       }
-    }  
+    }
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16,9], quality: 0.8 });
     if (r.canceled) return;
     const uri = r.assets[0]?.uri;
@@ -121,84 +122,86 @@ export default function ProfileScreen() {
   const igHandle = profile.instagramHandle;
 
   return (
-    <ScrollView style={s.container} contentContainerStyle={s.content}>
-      <Text style={s.heading}>Profile</Text>
-      <View style={s.avatarPlaceholder}>
-        <Text style={s.avatarLetter}>{(profile.displayName||profile.username||'D').trim().charAt(0).toUpperCase()}</Text>
-      </View>
-      {editing ? (
-        <View>
-          <Text style={s.sectionTitle}>Identity</Text>
-          <TextInput style={s.input} value={username} onChangeText={setUsername} placeholder="Username" placeholderTextColor={theme.textMuted} />
-          <TextInput style={s.input} value={displayName} onChangeText={setDisplayName} placeholder="Display name" placeholderTextColor={theme.textMuted} />
-          <TextInput style={s.input} value={instagramHandle} onChangeText={setInstagramHandle} placeholder="Instagram handle" placeholderTextColor={theme.textMuted} autoCapitalize="none" />
-          <Text style={s.sectionTitle}>My Rig</Text>
-          <TextInput style={s.input} value={jeepNickname} onChangeText={setJeepNickname} placeholder="Jeep nickname (e.g. Bumble Bee)" placeholderTextColor={theme.textMuted} />
-          <View style={s.row}>
-            <TextInput style={[s.input,s.half]} value={jeepYear} onChangeText={setJeepYear} placeholder="Year" placeholderTextColor={theme.textMuted} keyboardType="numeric" maxLength={4} />
-            <TextInput style={[s.input,s.half]} value={jeepColor} onChangeText={setJeepColor} placeholder="Color" placeholderTextColor={theme.textMuted} />
-          </View>
-          <Text style={s.pickerLabel}>Model</Text>
-          <View style={s.modelRow}>
-            {JEEP_MODELS.map((m)=>(<TouchableOpacity key={m} style={[s.chip,jeepModel===m?s.chipA:null]} onPress={()=>setJeepModel(m)} activeOpacity={0.7}><Text style={[s.chipT,jeepModel===m?s.chipTA:null]}>{m}</Text></TouchableOpacity>))}
-          </View>
-          <TextInput style={[s.input,s.mline]} value={mods} onChangeText={setMods} placeholder="Mods / build (e.g. 4in lift, 37s, Warn winch)" placeholderTextColor={theme.textMuted} multiline numberOfLines={3} />
-          <TouchableOpacity style={s.btn} onPress={handleSave} disabled={saving} activeOpacity={0.7}><Text style={s.btnT}>Save</Text></TouchableOpacity>
-          <TouchableOpacity style={s.obtn} onPress={()=>setEditing(false)} activeOpacity={0.7}><Text style={s.obtnT}>Cancel</Text></TouchableOpacity>
+    <SafeAreaView style={s.safeArea} edges={['top']}>
+      <ScrollView style={s.container} contentContainerStyle={s.content}>
+        <Text style={s.heading}>Profile</Text>
+        <View style={s.avatarPlaceholder}>
+          <Text style={s.avatarLetter}>{(profile.displayName||profile.username||'D').trim().charAt(0).toUpperCase()}</Text>
         </View>
-      ) : (
-        <View>
-          <Text style={s.dn}>{profile.displayName||profile.username}</Text>
-          <Text style={s.rt}>{profile.rankTitle}</Text>
-          <Text style={s.tl}>{tl}</Text>
-          {igHandle ? (
-            <TouchableOpacity
-              onPress={() => Linking.openURL(`https://instagram.com/${igHandle.replace(/^@/, '')}`)}
-              activeOpacity={0.7}
-            >
-              <Text style={s.igLink}>@{igHandle.replace(/^@/, '')}</Text>
-            </TouchableOpacity>
-          ) : null}
-          {profile.badges&&profile.badges.length>0?(<Text style={s.badges}>{profile.badges.join(' - ')}</Text>):null}
-          {hasRig?(
-            <View style={s.rigCard}>
-              <Text style={s.rigT}>My Rig</Text>
-              {profile.rigPhotoUrl?(<Image source={{uri:profile.rigPhotoUrl}} style={s.rigPhoto} resizeMode="cover" />):null}
-              <Text style={s.rigLine}>{[profile.jeepYear,profile.jeepColor,profile.jeepModel,profile.jeepNickname].filter(Boolean).join(' ')}</Text>
-              {profile.mods?(<Text style={s.rigMods}>{profile.mods}</Text>):null}
-              <TouchableOpacity onPress={handlePickPhoto} activeOpacity={0.7}><Text style={s.rigPL}>{uploading?'Uploading...':profile.rigPhotoUrl? 'Change photo':'Add photo'}</Text></TouchableOpacity>
+        {editing ? (
+          <View>
+            <Text style={s.sectionTitle}>Identity</Text>
+            <TextInput style={s.input} value={username} onChangeText={setUsername} placeholder="Username" placeholderTextColor={theme.textMuted} />
+            <TextInput style={s.input} value={displayName} onChangeText={setDisplayName} placeholder="Display name" placeholderTextColor={theme.textMuted} />
+            <TextInput style={s.input} value={instagramHandle} onChangeText={setInstagramHandle} placeholder="Instagram handle" placeholderTextColor={theme.textMuted} autoCapitalize="none" />
+            <Text style={s.sectionTitle}>My Rig</Text>
+            <TextInput style={s.input} value={jeepNickname} onChangeText={setJeepNickname} placeholder="Jeep nickname (e.g. Bumble Bee)" placeholderTextColor={theme.textMuted} />
+            <View style={s.row}>
+              <TextInput style={[s.input,s.half]} value={jeepYear} onChangeText={setJeepYear} placeholder="Year" placeholderTextColor={theme.textMuted} keyboardType="numeric" maxLength={4} />
+              <TextInput style={[s.input,s.half]} value={jeepColor} onChangeText={setJeepColor} placeholder="Color" placeholderTextColor={theme.textMuted} />
             </View>
-          ):(
-            <TouchableOpacity style={s.addRig} onPress={()=>setEditing(true)} activeOpacity={0.7}><Text style={s.addRigT}>Add your Jeep details</Text></TouchableOpacity>
-          )}
-          <View style={s.sg}>
-            <View style={s.sc}><Text style={s.sv}>{profile.totalDucksGiven??0}</Text><Text style={s.sl}>Given</Text></View>
-            <View style={s.sc}><Text style={s.sv}>{profile.totalDucksReceived??0}</Text><Text style={s.sl}>Received</Text></View>
-            <View style={s.sc}><Text style={s.sv}>{profile.totalPoints??0}</Text><Text style={s.sl}>Points</Text></View>
+            <Text style={s.pickerLabel}>Model</Text>
+            <View style={s.modelRow}>
+              {JEEP_MODELS.map((m)=>(<TouchableOpacity key={m} style={[s.chip,jeepModel===m?s.chipA:null]} onPress={()=>setJeepModel(m)} activeOpacity={0.7}><Text style={[s.chipT,jeepModel===m?s.chipTA:null]}>{m}</Text></TouchableOpacity>))}
+            </View>
+            <TextInput style={[s.input,s.mline]} value={mods} onChangeText={setMods} placeholder="Mods / build (e.g. 4in lift, 37s, Warn winch)" placeholderTextColor={theme.textMuted} multiline numberOfLines={3} />
+            <TouchableOpacity style={s.btn} onPress={handleSave} disabled={saving} activeOpacity={0.7}><Text style={s.btnT}>Save</Text></TouchableOpacity>
+            <TouchableOpacity style={s.obtn} onPress={()=>setEditing(false)} activeOpacity={0.7}><Text style={s.obtnT}>Cancel</Text></TouchableOpacity>
           </View>
-          <View style={s.skR}>
-            <Text style={s.skT}>Streak: {cs}  Best: {bs}</Text>
-            <Text style={s.skH}>{streakHint(cs)}</Text>
+        ) : (
+          <View>
+            <Text style={s.dn}>{profile.displayName||profile.username}</Text>
+            <Text style={s.rt}>{profile.rankTitle}</Text>
+            <Text style={s.tl}>{tl}</Text>
+            {igHandle ? (
+              <TouchableOpacity
+                onPress={() => Linking.openURL(`https://instagram.com/${igHandle.replace(/^@/, '')}`)}
+                activeOpacity={0.7}
+              >
+                <Text style={s.igLink}>@{igHandle.replace(/^@/, '')}</Text>
+              </TouchableOpacity>
+            ) : null}
+            {profile.badges&&profile.badges.length>0?(<Text style={s.badges}>{profile.badges.join(' - ')}</Text>):null}
+            {hasRig?(
+              <View style={s.rigCard}>
+                <Text style={s.rigT}>My Rig</Text>
+                {profile.rigPhotoUrl?(<Image source={{uri:profile.rigPhotoUrl}} style={s.rigPhoto} resizeMode="cover" />):null}
+                <Text style={s.rigLine}>{[profile.jeepYear,profile.jeepColor,profile.jeepModel,profile.jeepNickname].filter(Boolean).join(' ')}</Text>
+                {profile.mods?(<Text style={s.rigMods}>{profile.mods}</Text>):null}
+                <TouchableOpacity onPress={handlePickPhoto} activeOpacity={0.7}><Text style={s.rigPL}>{uploading?'Uploading...':profile.rigPhotoUrl? 'Change photo':'Add photo'}</Text></TouchableOpacity>
+              </View>
+            ):(
+              <TouchableOpacity style={s.addRig} onPress={()=>setEditing(true)} activeOpacity={0.7}><Text style={s.addRigT}>Add your Jeep details</Text></TouchableOpacity>
+            )}
+            <View style={s.sg}>
+              <View style={s.sc}><Text style={s.sv}>{profile.totalDucksGiven??0}</Text><Text style={s.sl}>Given</Text></View>
+              <View style={s.sc}><Text style={s.sv}>{profile.totalDucksReceived??0}</Text><Text style={s.sl}>Received</Text></View>
+              <View style={s.sc}><Text style={s.sv}>{profile.totalPoints??0}</Text><Text style={s.sl}>Points</Text></View>
+            </View>
+            <View style={s.skR}>
+              <Text style={s.skT}>Streak: {cs}  Best: {bs}</Text>
+              <Text style={s.skH}>{streakHint(cs)}</Text>
+            </View>
+            <TouchableOpacity style={s.obtn} onPress={()=>setEditing(true)} activeOpacity={0.7}><Text style={s.obtnT}>Edit profile</Text></TouchableOpacity>
           </View>
-          <TouchableOpacity style={s.obtn} onPress={()=>setEditing(true)} activeOpacity={0.7}><Text style={s.obtnT}>Edit profile</Text></TouchableOpacity>
-        </View>
-      )}
-      <Text style={s.sectionTitle}>My duck QR</Text>
-      <Text style={s.qrHint}>Print it. Share it. Get ducked.</Text>
-      <View style={s.qrW}><QRCode value={qrValue} size={200} backgroundColor="#fff" color="#0A0A0A" /></View>
-      <TouchableOpacity style={s.btn} onPress={handleShareQR} activeOpacity={0.7}><Text style={s.btnT}>Share my QR</Text></TouchableOpacity>
-      <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/privacy')} activeOpacity={0.7}><Text style={s.dbT}>Privacy Policy</Text>
-      <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL(`https://ducku.app/profile/${user.uid}`)} activeOpacity={0.7}><Text style={s.webBtnT}>View my web card</Text></TouchableOpacity>
-      <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL('https://ducku.app/#merch')} activeOpacity={0.7}><Text style={s.webBtnT}>Order rig QR sticker</Text></TouchableOpacity>
-</TouchableOpacity>
-      <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/terms')} activeOpacity={0.7}><Text style={s.dbT}>Terms</Text></TouchableOpacity>
-      <TouchableOpacity style={s.db} onPress={handleDeleteAccount} activeOpacity={0.7}><Text style={s.dbT}>Delete my account</Text></TouchableOpacity>
-      <TouchableOpacity style={s.so} onPress={()=>signOut(auth)} activeOpacity={0.7}><Text style={s.soT}>Sign out</Text></TouchableOpacity>
-    </ScrollView>
+        )}
+        <Text style={s.sectionTitle}>My duck QR</Text>
+        <Text style={s.qrHint}>Print it. Share it. Get ducked.</Text>
+        <View style={s.qrW}><QRCode value={qrValue} size={200} backgroundColor="#fff" color="#0A0A0A" /></View>
+        <TouchableOpacity style={s.btn} onPress={handleShareQR} activeOpacity={0.7}><Text style={s.btnT}>Share my QR</Text></TouchableOpacity>
+        <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL(`https://ducku.app/profile/${user.uid}`)} activeOpacity={0.7}><Text style={s.webBtnT}>View my web card</Text></TouchableOpacity>
+        <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL('https://ducku.app/#merch')} activeOpacity={0.7}><Text style={s.webBtnT}>Order rig QR sticker</Text></TouchableOpacity>
+        <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/privacy')} activeOpacity={0.7}><Text style={s.dbT}>Privacy Policy</Text></TouchableOpacity>
+        <TouchableOpacity style={s.db} onPress={() => Linking.openURL('https://ducku.app/terms')} activeOpacity={0.7}><Text style={s.dbT}>Terms</Text></TouchableOpacity>
+        <TouchableOpacity style={s.db} onPress={handleDeleteAccount} activeOpacity={0.7}><Text style={s.dbT}>Delete my account</Text></TouchableOpacity>
+        <TouchableOpacity style={s.so} onPress={()=>signOut(auth)} activeOpacity={0.7}><Text style={s.soT}>Sign out</Text></TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
+  safeArea:{flex:1,backgroundColor:theme.bg},
   container:{flex:1,backgroundColor:theme.bg},
   content:{padding:20,paddingBottom:48},
   heading:{fontSize:24,fontWeight:'900',marginBottom:12,textAlign:'center',color:theme.text},

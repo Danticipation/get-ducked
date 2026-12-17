@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAllTimeLeaderboard, getWeeklyLeaderboard } from '../services/userService';
 import type { UserProfile } from '../types';
 import { theme } from '../constants/theme';
@@ -45,7 +46,7 @@ export default function LeaderboardScreen() {
     : 'No ducks yet. Get out there and start the chaos!';
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <Text style={styles.title}>Leaderboard</Text>
       <View style={styles.tabs}>
         <TouchableOpacity onPress={() => setTab('weekly')} activeOpacity={0.7}>
@@ -84,7 +85,7 @@ export default function LeaderboardScreen() {
           ListEmptyComponent={<Text style={styles.empty}>{emptyMessage}</Text>}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
