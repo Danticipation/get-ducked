@@ -25,11 +25,11 @@ const QUACK = require('../../assets/sounds/quack.wav');
 
 
 async function successBuzz() {
-  try { await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch (_) {}
+  try { await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {}
 }
 
 async function failBuzz() {
-  try { await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); } catch (_) {}
+  try { await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); } catch {}
 }
 
 type ScanStage =
@@ -63,6 +63,13 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
     }
   }, [quackPlayer]);
 
+  const resetScanner = () => {
+    setLastResult(null);
+    setPendingTarget(null);
+    setStage('scanning');
+    scanLockRef.current = false;
+  };
+
   const handleBarCodeScanned = useCallback(
     async ({ data }: { data: string }) => {
       if (scanLockRef.current) return;
@@ -90,7 +97,7 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
             duckName: 'Classic Duck',
           });
           setStage('result');
-        } catch (e) {
+        } catch {
           Alert.alert('Duck failed', 'Try again.');
           resetScanner();
         }
@@ -103,7 +110,7 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
         const name = targetProfile?.displayName || targetProfile?.username || 'them';
         setPendingTarget({ uid: toUid, name });
         setStage('picking');
-      } catch (e) {
+      } catch {
         failBuzz();
         Alert.alert('Duck failed', 'Could not look up target.');
         resetScanner();
@@ -173,17 +180,10 @@ export default function ScannerScreen({ onBack }: { onBack: () => void }) {
 
     try {
       await Share.share({ message, url: profileUrl });
-    } catch (_) {
+    } catch {
       // User dismissed share sheet or share unavailable.
     }
   }, [lastResult, user]);
-
-  const resetScanner = () => {
-    setLastResult(null);
-    setPendingTarget(null);
-    setStage('scanning');
-    scanLockRef.current = false;
-  };
 
   if (!permission) {
     return (

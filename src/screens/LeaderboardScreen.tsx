@@ -15,7 +15,6 @@ export default function LeaderboardScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     (async () => {
       try {
         if (tab === 'weekly') {
@@ -49,10 +48,10 @@ export default function LeaderboardScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <Text style={styles.title}>Leaderboard</Text>
       <View style={styles.tabs}>
-        <TouchableOpacity onPress={() => setTab('weekly')} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => { setTab('weekly'); setLoading(true); }} activeOpacity={0.7}>
           <Text style={[styles.tab, tab === 'weekly' ? styles.tabActive : null]}>Weekly</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => setTab('alltime')} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => { setTab('alltime'); setLoading(true); }} activeOpacity={0.7}>
           <Text style={[styles.tab, tab === 'alltime' ? styles.tabActive : null]}>All-time</Text>
         </TouchableOpacity>
       </View>

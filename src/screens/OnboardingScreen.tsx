@@ -82,7 +82,7 @@ export default function OnboardingScreen({ onComplete }: { onComplete: () => voi
         <QRCode value={qrValue} size={240} backgroundColor="#ffffff" color="#0A0A0A" />
       </View>
       <TouchableOpacity style={styles.button} onPress={handleDone} activeOpacity={0.7}>
-        <Text style={styles.buttonText}>Let's go</Text>
+        <Text style={styles.buttonText}>Let&apos;s go</Text>
       </TouchableOpacity>
     </View>
   );

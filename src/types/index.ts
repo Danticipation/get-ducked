@@ -51,3 +51,56 @@ export interface WeeklyLeaderboardDoc {
   score: number;
   rank: number;
 }
+
+export interface ForumSubject {
+  id: string;
+  title: string;
+  description?: string;
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface ForumThread {
+  id: string;
+  subjectId: string;
+  title: string;
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface ForumPost {
+  id: string;
+  threadId: string;
+  authorUid: string;
+  body: string;
+  createdAt: number;
+  isHidden: boolean;
+}
+
+export type ForumTargetType = 'post' | 'thread';
+
+export interface ForumFlag {
+  id: string;
+  targetType: ForumTargetType;
+  targetId: string;
+  flaggedBy: string;
+  reason?: string;
+  status: 'open' | 'resolved';
+  resolvedBy?: string;
+  resolvedAt?: number;
+}
+
+export interface DirectMessageThread {
+  id: string;
+  participantA: string;
+  participantB: string;
+}
+
+export interface DirectMessage {
+  id: string;
+  threadId: string;
+  fromUid: string;
+  toUid: string;
+  body: string;
+  createdAt: number;
+}

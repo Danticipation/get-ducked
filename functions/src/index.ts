@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions/v1';
 import * as admin from 'firebase-admin';
+import { MODERATION_KEYWORDS } from './forumModerationRules';
 
 admin.initializeApp();
 
@@ -7,6 +8,7 @@ const db = admin.firestore();
 const USERS = 'users';
 const DUCK_EVENTS = 'duckEvents';
 const LEADERBOARDS = 'leaderboards';
+const FORUM_MODERATION = 'forumModeration';
 
 const BASE_FIRST_DUCK = 5;
 const BASE_REGULAR = 3;
@@ -328,4 +330,22 @@ export const weeklyLeaderboardSnapshot = functions.pubsub
       batch.set(ref, { weekStart: weekStartStr, userId, score, rank: index + 1 });
     });
     await batch.commit();
+  });
+
+export const processForumPost = functions.firestore
+  .document('forumPosts/{postId}')
+  .onCreate(async (snap, context) => {
+    const data = snap.data();
+    if (!data || data.isHidden === true) return;
+    const body = (data.body as string) || '';
+    const lower = body.toLowerCase();
+    const matched = MODERATION_KEYWORDS.find((k) => lower.includes(k.toLowerCase()));
+    if (!matched) return;
+    await snap.ref.update({ isHidden: true });
+    await db.collection(FORUM_MODERATION).add({
+      targetType: 'post',
+      targetId: context.params.postId,
+      reason: matched,
+      createdAt: admin.firestore.Timestamp.now(),
+    });
   });
