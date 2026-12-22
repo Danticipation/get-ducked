@@ -54,12 +54,11 @@ export async function listForumPosts(threadId: string): Promise<ForumPost[]> {
   const q = query(
     collection(db, FORUM_POSTS),
     where('threadId', '==', threadId),
+    where('isHidden', '==', false),
     orderBy('createdAt', 'desc')
   );
   const snap = await getDocs(q);
-  return snap.docs
-    .map((d) => toDoc<ForumPost>(d.id, d.data()))
-    .filter((p) => !p.isHidden);
+  return snap.docs.map((d) => toDoc<ForumPost>(d.id, d.data()));
 }
 
 export async function createForumSubject(

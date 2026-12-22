@@ -12,6 +12,9 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
+    function isDmParticipant(data) {
+      return data.participantA == request.auth.uid || data.participantB == request.auth.uid;
+    }
     match /users/{userId} {
       allow get: if true;
       allow list: if isAuth();
@@ -72,8 +75,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /forumPosts/{postId} {
-      allow read: if isAuth();
-      allow list: if isAuth();
+      allow read: if isAuth() && resource.data.isHidden == false;
+      allow list: if isAuth() && resource.data.isHidden == false;
       allow create: if isAuth()
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['threadId', 'authorUid', 'body', 'createdAt', 'isHidden'])
@@ -93,7 +96,13 @@ service cloud.firestore {
         && request.resource.data.targetId is string
         && (request.resource.data.targetType == 'post' || request.resource.data.targetType == 'thread')
         && request.resource.data.keys().hasOnly(['targetType', 'targetId', 'flaggedBy', 'reason', 'status'])
-        && (!('reason' in request.resource.data) || request.resource.data.reason == null || request.resource.data.reason is string);
+        && (!('reason' in request.resource.data) || request.resource.data.reason == null || request.resource.data.reason is string)
+        && (
+          (request.resource.data.targetType == 'post'
+            && get(/databases/$(database)/documents/forumPosts/$(request.resource.data.targetId)).data.authorUid != request.auth.uid)
+          || (request.resource.data.targetType == 'thread'
+            && get(/databases/$(database)/documents/forumThreads/$(request.resource.data.targetId)).data.createdBy != request.auth.uid)
+        );
       allow update: if isAdmin()
         && request.resource.data.status == 'resolved'
         && request.resource.data.resolvedBy == request.auth.uid;
@@ -104,23 +113,33 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
     match /directMessageThreads/{threadId} {
-      allow read: if isAuth();
-      allow list: if isAuth();
+      allow get: if isAuth() && (resource == null || isDmParticipant(resource.data));
+      allow list: if isAuth() && isDmParticipant(resource.data);
       allow create: if isAuth()
         && request.resource.data.participantA is string
         && request.resource.data.participantB is string
         && request.resource.data.participantA != request.resource.data.participantB
+        && isDmParticipant(request.resource.data)
         && request.resource.data.keys().hasOnly(['participantA', 'participantB']);
       allow update, delete: if false;
     }
     match /directMessages/{messageId} {
-      allow read: if isAuth();
-      allow list: if isAuth();
+      allow read: if isAuth()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow list: if isAuth()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
       allow create: if isAuth()
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.fromUid != request.resource.data.toUid
         && request.resource.data.toUid is string
-        && request.resource.data.keys().hasOnly(['threadId', 'fromUid', 'toUid', 'body', 'createdAt']);
+        && request.resource.data.threadId is string
+        && request.resource.data.keys().hasOnly(['threadId', 'fromUid', 'toUid', 'body', 'createdAt'])
+        && exists(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId))
+        && isDmParticipant(get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data)
+        && (
+          request.resource.data.toUid == get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data.participantA
+          || request.resource.data.toUid == get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data.participantB
+        );
       allow update, delete: if false;
     }
   }

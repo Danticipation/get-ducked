@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
-import { getUserProfile } from '../services/userService';
+import { getUserProfile, listUserProfiles } from '../services/userService';
 import { listDirectMessageMessages, listDirectMessageThreads, sendDirectMessage } from '../services/messageService';
-import type { DirectMessage, DirectMessageThread } from '../types';
+import type { DirectMessage, DirectMessageThread, UserProfile } from '../types';
 import { theme } from '../constants/theme';
 
 export default function MessagesScreen() {
@@ -15,6 +15,21 @@ export default function MessagesScreen() {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
+  const [composing, setComposing] = useState(false);
+  const [recipients, setRecipients] = useState<UserProfile[]>([]);
+  const [recipient, setRecipient] = useState<UserProfile | null>(null);
+
+  const refreshThreads = async (uid: string) => {
+    const data = await listDirectMessageThreads(uid);
+    setThreads(data);
+    const uids = Array.from(new Set(data.map((t) => (t.participantA === uid ? t.participantB : t.participantA)).filter(Boolean)));
+    const names: Record<string, string> = {};
+    await Promise.all(uids.map(async (u) => {
+      const p = await getUserProfile(u);
+      names[u] = p?.displayName || p?.username || 'Ducker';
+    }));
+    setNameMap(names);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -41,11 +56,11 @@ export default function MessagesScreen() {
   }, [user]);
 
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId || !user) return;
     let cancelled = false;
     (async () => {
       try {
-        const data = await listDirectMessageMessages(selectedId);
+        const data = await listDirectMessageMessages(selectedId, user.uid);
         if (!cancelled) setMessages(data);
       } finally {
         if (!cancelled) setLoading(false);
@@ -54,7 +69,21 @@ export default function MessagesScreen() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [selectedId, user]);
+
+  useEffect(() => {
+    if (!composing || !user) return;
+    let cancelled = false;
+    (async () => {
+      const profiles = await listUserProfiles();
+      if (!cancelled) {
+        setRecipients(profiles.filter((p) => p.uid !== user.uid));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [composing, user]);
 
   if (!user) {
     return null;
@@ -66,15 +95,21 @@ export default function MessagesScreen() {
     ? selectedThread.participantA === user.uid
       ? selectedThread.participantB
       : selectedThread.participantA
-    : null;
+    : recipient?.uid ?? null;
 
   const onSend = async () => {
     const body = draft.trim();
-    if (!body || !otherUid || !selectedThread) return;
+    if (!body || !otherUid) return;
     try {
-      await sendDirectMessage(user.uid, otherUid, body);
+      const sent = await sendDirectMessage(user.uid, otherUid, body);
       setDraft('');
-      setMessages(await listDirectMessageMessages(selectedThread.id));
+      if (composing) {
+        setComposing(false);
+        setRecipient(null);
+        await refreshThreads(user.uid);
+        setSelectedId(sent.threadId);
+      }
+      setMessages(await listDirectMessageMessages(sent.threadId, user.uid));
     } catch (e) {
       Alert.alert('Error', String(e));
     }
@@ -85,14 +120,14 @@ export default function MessagesScreen() {
       <Text style={styles.title}>Messages</Text>
       {loading ? (
         <Text style={styles.loading}>Loading...</Text>
-      ) : selectedThread ? (
+      ) : selectedThread || (composing && recipient) ? (
         <>
           <FlatList
             data={messages}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <View style={styles.messageRow}>
-                <Text style={styles.messageFrom}>{item.fromUid === user.uid ? 'You' : nameMap[item.fromUid] || 'Ducker'}</Text>
+                <Text style={styles.messageFrom}>{item.fromUid === user.uid ? 'You' : nameMap[item.fromUid] || recipient?.displayName || recipient?.username || 'Ducker'}</Text>
                 <Text style={styles.messageBody}>{item.body}</Text>
               </View>
             )}
@@ -114,11 +149,50 @@ export default function MessagesScreen() {
           />
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => setSelectedId(null)}
+            onPress={() => {
+              setSelectedId(null);
+              setComposing(false);
+              setRecipient(null);
+              setMessages([]);
+              setDraft('');
+            }}
           >
             <Text style={styles.backButtonText}>Back to threads</Text>
           </TouchableOpacity>
         </>
+      ) : composing ? (
+        <FlatList
+          data={recipients}
+          keyExtractor={(item) => item.uid}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => {
+                const [participantA, participantB] = [user.uid, item.uid].sort();
+                const existingId = `${participantA}_${participantB}`;
+                if (threads.some((t) => t.id === existingId)) {
+                  setComposing(false);
+                  setRecipient(null);
+                  setSelectedId(existingId);
+                  return;
+                }
+                setRecipient(item);
+                setMessages([]);
+              }}
+            >
+              <Text style={styles.rowTitle}>{item.displayName || item.username || 'Ducker'}</Text>
+            </TouchableOpacity>
+          )}
+          ListHeaderComponent={
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => setComposing(false)}
+            >
+              <Text style={styles.backButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          }
+          ListEmptyComponent={<Text style={styles.empty}>No other users yet.</Text>}
+        />
       ) : (
         <FlatList
           data={threads}
@@ -134,6 +208,18 @@ export default function MessagesScreen() {
               </TouchableOpacity>
             );
           }}
+          ListHeaderComponent={
+            <TouchableOpacity
+              style={styles.newButton}
+              onPress={() => {
+                setComposing(true);
+                setRecipient(null);
+                setMessages([]);
+              }}
+            >
+              <Text style={styles.newButtonText}>New message</Text>
+            </TouchableOpacity>
+          }
           ListEmptyComponent={<Text style={styles.empty}>No direct messages yet.</Text>}
         />
       )}
@@ -157,4 +243,6 @@ const styles = StyleSheet.create({
   replyButtonText: { color: theme.bg, fontWeight: '700' },
   backButton: { padding: 14, alignItems: 'center', borderTopWidth: 1, borderTopColor: theme.border },
   backButtonText: { color: theme.accent, fontSize: 14 },
+  newButton: { backgroundColor: theme.accent, marginHorizontal: 16, marginBottom: 12, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
+  newButtonText: { color: theme.bg, fontWeight: '700' },
 });

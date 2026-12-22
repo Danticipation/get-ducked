@@ -23,6 +23,11 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   return { uid: snap.id, ...snap.data() } as UserProfile;
 }
 
+export async function listUserProfiles(): Promise<UserProfile[]> {
+  const snap = await getDocs(collection(db, USERS));
+  return snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserProfile));
+}
+
 export async function createUserProfile(
   uid: string,
   data: Partial<UserProfile>
