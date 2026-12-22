@@ -104,10 +104,10 @@ export default function MessagesScreen() {
       const sent = await sendDirectMessage(user.uid, otherUid, body);
       setDraft('');
       if (composing) {
+        setSelectedId(sent.threadId);
+        await refreshThreads(user.uid);
         setComposing(false);
         setRecipient(null);
-        await refreshThreads(user.uid);
-        setSelectedId(sent.threadId);
       }
       setMessages(await listDirectMessageMessages(sent.threadId, user.uid));
     } catch (e) {

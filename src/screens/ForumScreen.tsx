@@ -3,7 +3,7 @@ import { Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, TextIn
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
-import { createForumSubject, listForumSubjects, listForumThreads } from '../services/forumService';
+import { countVisibleForumThreadsBySubject, createForumSubject, listForumSubjects } from '../services/forumService';
 import type { ForumSubject } from '../types';
 import { theme } from '../constants/theme';
 
@@ -19,13 +19,14 @@ export default function ForumScreen() {
   const [creating, setCreating] = useState(false);
 
   const loadSubjects = useCallback(async (isCancelled?: () => boolean) => {
-    const data = await listForumSubjects();
-    const rows = await Promise.all(
-      data.map(async (subject) => ({
-        ...subject,
-        conversationCount: (await listForumThreads(subject.id)).length,
-      }))
-    );
+    const [data, counts] = await Promise.all([
+      listForumSubjects(),
+      countVisibleForumThreadsBySubject(),
+    ]);
+    const rows = data.map((subject) => ({
+      ...subject,
+      conversationCount: counts[subject.id] ?? 0,
+    }));
     if (!isCancelled || !isCancelled()) setSubjects(rows);
   }, []);
 
