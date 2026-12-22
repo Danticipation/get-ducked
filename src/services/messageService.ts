@@ -26,20 +26,41 @@ function toDoc<T>(id: string, data: unknown): T {
 }
 
 export async function listDirectMessageThreads(uid: string): Promise<DirectMessageThread[]> {
-  const snap = await getDocs(collection(db, DIRECT_MESSAGE_THREADS));
-  return snap.docs
-    .map((d) => toDoc<DirectMessageThread>(d.id, d.data()))
-    .filter((t) => t.participantA === uid || t.participantB === uid);
+  const [asA, asB] = await Promise.all([
+    getDocs(query(collection(db, DIRECT_MESSAGE_THREADS), where('participantA', '==', uid))),
+    getDocs(query(collection(db, DIRECT_MESSAGE_THREADS), where('participantB', '==', uid))),
+  ]);
+  const byId = new Map<string, DirectMessageThread>();
+  for (const d of [...asA.docs, ...asB.docs]) {
+    byId.set(d.id, toDoc<DirectMessageThread>(d.id, d.data()));
+  }
+  return Array.from(byId.values());
 }
 
-export async function listDirectMessageMessages(threadId: string): Promise<DirectMessage[]> {
-  const q = query(
-    collection(db, DIRECT_MESSAGES),
-    where('threadId', '==', threadId),
-    orderBy('createdAt', 'asc')
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => toDoc<DirectMessage>(d.id, d.data()));
+export async function listDirectMessageMessages(threadId: string, uid: string): Promise<DirectMessage[]> {
+  const [sent, received] = await Promise.all([
+    getDocs(
+      query(
+        collection(db, DIRECT_MESSAGES),
+        where('threadId', '==', threadId),
+        where('fromUid', '==', uid),
+        orderBy('createdAt', 'asc')
+      )
+    ),
+    getDocs(
+      query(
+        collection(db, DIRECT_MESSAGES),
+        where('threadId', '==', threadId),
+        where('toUid', '==', uid),
+        orderBy('createdAt', 'asc')
+      )
+    ),
+  ]);
+  const byId = new Map<string, DirectMessage>();
+  for (const d of [...sent.docs, ...received.docs]) {
+    byId.set(d.id, toDoc<DirectMessage>(d.id, d.data()));
+  }
+  return Array.from(byId.values()).sort((a, b) => a.createdAt - b.createdAt);
 }
 
 export async function sendDirectMessage(

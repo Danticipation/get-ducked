@@ -54,12 +54,31 @@ export async function listForumPosts(threadId: string): Promise<ForumPost[]> {
   const q = query(
     collection(db, FORUM_POSTS),
     where('threadId', '==', threadId),
+    where('isHidden', '==', false),
     orderBy('createdAt', 'desc')
   );
   const snap = await getDocs(q);
-  return snap.docs
-    .map((d) => toDoc<ForumPost>(d.id, d.data()))
-    .filter((p) => !p.isHidden);
+  return snap.docs.map((d) => toDoc<ForumPost>(d.id, d.data()));
+}
+
+export async function countVisibleForumThreadsBySubject(): Promise<Record<string, number>> {
+  const [threadSnap, postSnap] = await Promise.all([
+    getDocs(query(collection(db, FORUM_THREADS), orderBy('createdAt', 'desc'))),
+    getDocs(query(collection(db, FORUM_POSTS), where('isHidden', '==', false))),
+  ]);
+  const visibleThreadIds = new Set<string>();
+  for (const d of postSnap.docs) {
+    const threadId = (d.data() as ForumPost).threadId;
+    if (threadId) visibleThreadIds.add(threadId);
+  }
+  const counts: Record<string, number> = {};
+  for (const d of threadSnap.docs) {
+    if (!visibleThreadIds.has(d.id)) continue;
+    const subjectId = (d.data() as ForumThread).subjectId;
+    if (!subjectId) continue;
+    counts[subjectId] = (counts[subjectId] ?? 0) + 1;
+  }
+  return counts;
 }
 
 export async function createForumSubject(
