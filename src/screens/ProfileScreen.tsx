@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import QRCode from 'react-native-qrcode-svg';
 import { deleteUser, signOut } from 'firebase/auth';
 import { deleteDoc, doc } from 'firebase/firestore';
 import { deleteObject, ref } from 'firebase/storage';
@@ -25,6 +24,14 @@ import { uploadRigPhoto } from '../services/photoService';
 import { getProfileQRPayload } from '../utils/qr';
 import { taglineForRank } from '../utils/storyMessages';
 import { theme } from '../constants/theme';
+import { DUCK_IMAGES, DUCK_REGISTRY } from '../constants/ducks';
+import {
+  DEFAULT_QR_STYLE,
+  QR_ACCESSORIES,
+  QR_PALETTES,
+  resolveQrStyle,
+} from '../constants/qrCustomization';
+import DuckQRCard from '../components/DuckQRCard';
 let ImagePicker: any = null;
 
 const JEEP_MODELS = ['Wrangler','Gladiator','Cherokee','Grand Cherokee','Renegade','Compass','Wagoneer','Other'];
@@ -50,6 +57,10 @@ export default function ProfileScreen() {
   const [instagramHandle, setInstagramHandle] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [savingQr, setSavingQr] = useState(false);
+  const [qrDuckId, setQrDuckId] = useState(DEFAULT_QR_STYLE.duckId);
+  const [qrPaletteId, setQrPaletteId] = useState(DEFAULT_QR_STYLE.paletteId);
+  const [qrAccessoryId, setQrAccessoryId] = useState(DEFAULT_QR_STYLE.accessoryId);
 
   const [prevProfile, setPrevProfile] = useState(profile);
   if (profile !== prevProfile) {
@@ -62,6 +73,10 @@ export default function ProfileScreen() {
     setJeepModel(profile?.jeepModel ?? '');
     setMods(profile?.mods ?? '');
     setInstagramHandle(profile?.instagramHandle ?? '');
+    const qr = resolveQrStyle(profile?.qrStyle);
+    setQrDuckId(qr.duckId);
+    setQrPaletteId(qr.paletteId);
+    setQrAccessoryId(qr.accessoryId);
   }
 
   const handleSave = async () => {
@@ -100,6 +115,21 @@ export default function ProfileScreen() {
     if (!user) return;
     const url = `https://ducku.app/profile/${user.uid}`;
     try { await Share.share({ message: `Duck ${profile?.displayName || 'me'} on Duck U: ${url}`, url, title: 'Duck me' }); } catch {}
+  };
+
+  const handleSaveQrStyle = async () => {
+    if (!user) return;
+    setSavingQr(true);
+    try {
+      await updateUserProfile(user.uid, {
+        qrStyle: { duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId },
+      });
+      Alert.alert('Saved', 'Your QR style is set.');
+    } catch {
+      Alert.alert('Error', 'Could not save your QR style.');
+    } finally {
+      setSavingQr(false);
+    }
   };
 
   const performDelete = async () => {
@@ -227,8 +257,79 @@ export default function ProfileScreen() {
           <Text style={s.dbT}>Direct messages</Text>
         </TouchableOpacity>
         <Text style={s.sectionTitle}>My duck QR</Text>
-        <Text style={s.qrHint}>Print it. Share it. Get ducked.</Text>
-        <View style={s.qrW}><QRCode value={qrValue} size={200} backgroundColor="#fff" color="#0A0A0A" /></View>
+        <Text style={s.qrHint}>Make it yours. Print it. Stick it on your Jeep.</Text>
+        <View style={s.qrPreviewWrap}>
+          <DuckQRCard
+            value={qrValue}
+            style={{ duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId }}
+          />
+        </View>
+
+        <Text style={s.pickerLabel}>Duck</Text>
+        <View style={s.optionRow}>
+          {DUCK_REGISTRY.map((duck) => {
+            const selected = qrDuckId === duck.id;
+            return (
+              <TouchableOpacity
+                key={duck.id}
+                style={[s.duckChip, selected ? s.duckChipA : null]}
+                onPress={() => setQrDuckId(duck.id)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Duck ${duck.name}`}
+                accessibilityState={{ selected }}
+              >
+                <Image source={DUCK_IMAGES[duck.id]} style={s.duckChipImg} resizeMode="contain" />
+                <Text style={[s.duckChipText, selected ? s.duckChipTextA : null]} numberOfLines={1}>
+                  {duck.name.replace(' Duck', '')}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <Text style={s.pickerLabel}>Color</Text>
+        <View style={s.swatchRow}>
+          {QR_PALETTES.map((palette) => {
+            const selected = qrPaletteId === palette.id;
+            return (
+              <TouchableOpacity
+                key={palette.id}
+                style={[
+                  s.swatch,
+                  { backgroundColor: palette.accent, borderColor: selected ? theme.text : theme.border },
+                ]}
+                onPress={() => setQrPaletteId(palette.id)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Color ${palette.name}`}
+                accessibilityState={{ selected }}
+              />
+            );
+          })}
+        </View>
+
+        <Text style={s.pickerLabel}>Accessory</Text>
+        <View style={s.optionRow}>
+          {QR_ACCESSORIES.map((accessory) => {
+            const selected = qrAccessoryId === accessory.id;
+            return (
+              <TouchableOpacity
+                key={accessory.id}
+                style={[s.accChip, selected ? s.accChipA : null]}
+                onPress={() => setQrAccessoryId(accessory.id)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Accessory ${accessory.name}`}
+                accessibilityState={{ selected }}
+              >
+                {accessory.emoji ? <Text style={s.accEmoji}>{accessory.emoji}</Text> : null}
+                <Text style={[s.accChipText, selected ? s.accChipTextA : null]}>{accessory.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <TouchableOpacity style={s.webBtn} onPress={handleSaveQrStyle} disabled={savingQr} activeOpacity={0.7}>
+          <Text style={s.webBtnT}>{savingQr ? 'Saving...' : 'Save my QR style'}</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={s.btn} onPress={handleShareQR} activeOpacity={0.7}><Text style={s.btnT}>Share my QR</Text></TouchableOpacity>
         <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL(`https://ducku.app/profile/${user.uid}`)} activeOpacity={0.7}><Text style={s.webBtnT}>View my web card</Text></TouchableOpacity>
         <TouchableOpacity style={s.webBtn} onPress={() => Linking.openURL('https://ducku.app/#merch')} activeOpacity={0.7}><Text style={s.webBtnT}>Order rig QR sticker</Text></TouchableOpacity>
@@ -286,7 +387,20 @@ const s = StyleSheet.create({
   obtn:{padding:14,alignItems:'center',marginBottom:12},
   obtnT:{color:theme.accent,fontWeight:'600'},
   qrHint:{fontSize:12,color:theme.textMuted,textAlign:'center',marginBottom:12,fontStyle:'italic'},
-  qrW:{alignItems:'center',marginBottom:16,backgroundColor:'#fff',borderRadius:16,padding:16,alignSelf:'center'},
+  qrPreviewWrap:{alignItems:'center',marginBottom:16},
+  optionRow:{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:12},
+  duckChip:{width:76,alignItems:'center',padding:6,borderRadius:10,borderWidth:2,borderColor:theme.border,backgroundColor:theme.card},
+  duckChipA:{borderColor:theme.accent},
+  duckChipImg:{width:44,height:44,marginBottom:2},
+  duckChipText:{fontSize:9,color:theme.textSub,textAlign:'center'},
+  duckChipTextA:{color:theme.accent,fontWeight:'700'},
+  swatchRow:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:12},
+  swatch:{width:34,height:34,borderRadius:17,borderWidth:3},
+  accChip:{paddingHorizontal:12,paddingVertical:8,borderRadius:8,backgroundColor:theme.cardAlt,borderWidth:1,borderColor:theme.border,flexDirection:'row',alignItems:'center',gap:6},
+  accChipA:{backgroundColor:theme.accent,borderColor:theme.accent},
+  accEmoji:{fontSize:14},
+  accChipText:{fontSize:12,color:theme.textSub},
+  accChipTextA:{color:theme.bg,fontWeight:'700'},
   db:{marginTop:24,padding:12},
   dbT:{color:theme.textMuted,textAlign:'center'},
   so:{marginTop:8,padding:12},

@@ -1,3 +1,9 @@
+export interface QrStyle {
+  duckId: string;
+  paletteId: string;
+  accessoryId: string;
+}
+
 export interface UserProfile {
   uid: string;
   username: string;
@@ -24,6 +30,7 @@ export interface UserProfile {
   isPremium?: boolean;
   isApprovedPoster?: boolean;
   unlockedDucks?: string[];
+  qrStyle?: QrStyle;
 }
 
 export interface UserPrivateData {
