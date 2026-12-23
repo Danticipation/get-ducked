@@ -7,6 +7,42 @@ export interface DuckType {
   defaultUnlocked: boolean;
 }
 
+/**
+ * Special collectible ducks. Each one unlocks at a total-points milestone.
+ * Keep this order in sync with SPECIAL_DUCK_IDS in functions/src/index.ts.
+ */
+const SPECIAL_DUCKS: { id: string; name: string; points: number }[] = [
+  { id: 'alien', name: 'Alien', points: 25 },
+  { id: 'astronaut', name: 'Astronaut', points: 50 },
+  { id: 'beetlejuice', name: 'Beetlejuice', points: 75 },
+  { id: 'biker', name: 'Biker', points: 100 },
+  { id: 'black-cat', name: 'Black Cat', points: 125 },
+  { id: 'bodybuilder', name: 'Bodybuilder', points: 150 },
+  { id: 'cheshire', name: 'Cheshire', points: 175 },
+  { id: 'chola', name: 'Chola', points: 200 },
+  { id: 'cholo', name: 'Cholo', points: 225 },
+  { id: 'construction', name: 'Construction', points: 250 },
+  { id: 'cop', name: 'Cop', points: 275 },
+  { id: 'devil', name: 'Devil', points: 300 },
+  { id: 'dog', name: 'Dog', points: 325 },
+  { id: 'el-jefe', name: 'El Jefe', points: 350 },
+  { id: 'female-body-builder', name: 'Female Body Builder', points: 375 },
+  { id: 'fireman', name: 'Fireman', points: 400 },
+  { id: 'hillary', name: 'Hillary', points: 425 },
+  { id: 'hipster', name: 'Hipster', points: 450 },
+  { id: 'jessica-rabbit', name: 'Jessica Rabbit', points: 475 },
+  { id: 'little-black-dress', name: 'Little Black Dress', points: 500 },
+  { id: 'medusa', name: 'Medusa', points: 525 },
+  { id: 'patriotic', name: 'Patriotic', points: 550 },
+  { id: 'pickle-rick', name: 'Pickle Rick', points: 575 },
+  { id: 'pirate', name: 'Pirate', points: 600 },
+  { id: 'posh', name: 'Posh', points: 625 },
+  { id: 'pretensious', name: 'Pretentious', points: 650 },
+  { id: 'skeleton', name: 'Skeleton', points: 675 },
+  { id: 'trump', name: 'Trump', points: 700 },
+  { id: 'wednesday', name: 'Wednesday', points: 725 },
+];
+
 export const DUCK_REGISTRY: DuckType[] = [
   {
     id: 'classic',
@@ -112,6 +148,14 @@ export const DUCK_REGISTRY: DuckType[] = [
     unlockHint: 'Reach Supreme Duckinator rank',
     defaultUnlocked: false,
   },
+  ...SPECIAL_DUCKS.map<DuckType>((d) => ({
+    id: d.id,
+    name: `${d.name} Duck`,
+    description: 'A special duck from the pond.',
+    rarity: 'uncommon',
+    unlockHint: `Unlock at ${d.points} points`,
+    defaultUnlocked: false,
+  })),
 ];
 
 export const DUCK_IMAGES: Record<string, any> = {
@@ -128,6 +172,35 @@ export const DUCK_IMAGES: Record<string, any> = {
   red: require('../../assets/duck-red.png'),
   purple: require('../../assets/duck-purple.png'),
   vip: require('../../assets/duck-vip.png'),
+  alien: require('../../assets/duck-alien.png'),
+  astronaut: require('../../assets/duck-astronaut.png'),
+  beetlejuice: require('../../assets/duck-beetlejuice.png'),
+  biker: require('../../assets/duck-biker.png'),
+  'black-cat': require('../../assets/duck-black-cat.png'),
+  bodybuilder: require('../../assets/duck-bodybuilder.png'),
+  cheshire: require('../../assets/duck-cheshire.png'),
+  chola: require('../../assets/duck-chola.png'),
+  cholo: require('../../assets/duck-cholo.png'),
+  construction: require('../../assets/duck-construction.png'),
+  cop: require('../../assets/duck-cop.png'),
+  devil: require('../../assets/duck-devil.png'),
+  dog: require('../../assets/duck-dog.png'),
+  'el-jefe': require('../../assets/duck-el-jefe.png'),
+  'female-body-builder': require('../../assets/duck-female-body-builder.png'),
+  fireman: require('../../assets/duck-fireman.png'),
+  hillary: require('../../assets/duck-hillary.png'),
+  hipster: require('../../assets/duck-hipster.png'),
+  'jessica-rabbit': require('../../assets/duck-jessica-rabbit.png'),
+  'little-black-dress': require('../../assets/duck-little-black-dress.png'),
+  medusa: require('../../assets/duck-medusa.png'),
+  patriotic: require('../../assets/duck-patriotic.png'),
+  'pickle-rick': require('../../assets/duck-pickle-rick.png'),
+  pirate: require('../../assets/duck-pirate.png'),
+  posh: require('../../assets/duck-posh.png'),
+  pretensious: require('../../assets/duck-pretensious.png'),
+  skeleton: require('../../assets/duck-skeleton.png'),
+  trump: require('../../assets/duck-trump.png'),
+  wednesday: require('../../assets/duck-wednesday.png'),
 };
 
 export const DEFAULT_DUCKS = ['classic', 'trail', 'racer'];

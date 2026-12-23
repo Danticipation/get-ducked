@@ -15,7 +15,7 @@
 | Profile (read / edit / realtime sync / Instagram link / rig bio / account deletion) | Done |
 | Rig photo upload (Firebase Storage) | Done |
 | Scanner (single-fire lock, duck picker, storied messaging) | Done |
-| Duck inventory (13 types, 4 rarity tiers, unlock engine) | Done |
+| Duck inventory (13 core + 29 special types, 4 rarity tiers, unlock engine) | Done |
 | Duck picker modal (choose which duck to give) | Done |
 | Duck unlock celebration modal | Done |
 | Cloud Function scoring (first-duck, night owl, revenge, chains) | Done |
@@ -87,7 +87,7 @@
 │  ├─ config/firebase.ts     # Firebase init (AsyncStorage persistence)
 │  ├─ constants/
 │  │  ├─ theme.ts            # Dark theme colors
-│  │  ├─ ducks.ts            # Duck registry (13 types, rarities, unlock hints)
+│  │  ├─ ducks.ts            # Duck registry (13 core + 29 special types, rarities, unlock hints)
 │  │  └─ env.ts              # Env readers
 │  ├─ contexts/AuthContext.tsx   # Realtime profile sync via onSnapshot
 │  ├─ components/
@@ -124,7 +124,7 @@
 
 ## Duck inventory
 
-13 unique duck types across 4 rarity tiers:
+13 core duck types across 4 rarity tiers:
 
 | Duck | Rarity | Unlock Condition |
 |---|---|---|
@@ -141,6 +141,8 @@
 | Red | Rare | Land a 3+ chain |
 | Purple | Rare | 200+ total points |
 | VIP | Legendary | Reach Supreme Duckinator rank |
+
+Plus 29 special collectible ducks. They unlock at total-points milestones: 25 points, then every 25 points.
 
 ---
 
