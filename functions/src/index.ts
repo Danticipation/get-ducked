@@ -6,6 +6,7 @@ admin.initializeApp();
 
 const db = admin.firestore();
 const USERS = 'users';
+const USER_PRIVATE_DOC = 'data';
 const DUCK_EVENTS = 'duckEvents';
 const LEADERBOARDS = 'leaderboards';
 const FORUM_MODERATION = 'forumModeration';
@@ -250,7 +251,9 @@ export const processDuckEvent = functions.firestore
         const fromDisplayName = fromData?.displayName ?? fromData?.username ?? 'Someone';
         const duckType = (data.duckType as string) || 'classic';
         const duckLabel = duckType.replace(/^\w/, (c) => c.toUpperCase());
-        const pushToken = toData?.pushToken as string | undefined;
+        const toPrivateSnap = await db.collection(USERS).doc(toUid).collection('private').doc(USER_PRIVATE_DOC).get();
+        const pushToken = (toPrivateSnap.data()?.pushToken as string | undefined)
+          ?? (toData?.pushToken as string | undefined);
         if (pushToken) {
           const title = isRevenge ? '🔥 REVENGE DUCK!' : "🦆 You've been ducked!";
           const body = isRevenge
@@ -330,6 +333,71 @@ export const weeklyLeaderboardSnapshot = functions.pubsub
       batch.set(ref, { weekStart: weekStartStr, userId, score, rank: index + 1 });
     });
     await batch.commit();
+  });
+
+async function migrateUserSecrets(
+  uid: string,
+  data: Record<string, unknown>,
+  ref: { update: (payload: Record<string, unknown>) => Promise<unknown> }
+): Promise<void> {
+  const privateUpdates: Record<string, unknown> = {};
+  const publicDeletes: Record<string, unknown> = {};
+
+  if ('pushToken' in data) {
+    if (typeof data.pushToken === 'string' && data.pushToken.length > 0) {
+      privateUpdates.pushToken = data.pushToken;
+    }
+    publicDeletes.pushToken = admin.firestore.FieldValue.delete();
+  }
+  if ('isAdmin' in data) {
+    if (typeof data.isAdmin === 'boolean') {
+      privateUpdates.isAdmin = data.isAdmin;
+    }
+    publicDeletes.isAdmin = admin.firestore.FieldValue.delete();
+  }
+
+  if (Object.keys(privateUpdates).length > 0) {
+    await db.collection(USERS).doc(uid).collection('private').doc(USER_PRIVATE_DOC).set(privateUpdates, { merge: true });
+  }
+  if (Object.keys(publicDeletes).length > 0) {
+    await ref.update(publicDeletes);
+  }
+}
+
+export const listMessageRecipients = functions.https.onCall(async (_data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'Sign in required');
+  }
+  const snap = await db.collection(USERS).get();
+  return snap.docs.map((d: { id: string; data: () => { username?: unknown; displayName?: unknown } }) => {
+    const data = d.data();
+    return {
+      uid: d.id,
+      username: typeof data.username === 'string' ? data.username : '',
+      displayName: typeof data.displayName === 'string' ? data.displayName : '',
+    };
+  });
+});
+
+export const sanitizeUserProfile = functions.firestore
+  .document('users/{uid}')
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return;
+    const data = change.after.data();
+    if (!data || (!('pushToken' in data) && !('isAdmin' in data))) return;
+    await migrateUserSecrets(context.params.uid, data, change.after.ref);
+  });
+
+export const migrateUserSecretsSweep = functions.pubsub
+  .schedule('every 60 minutes')
+  .onRun(async () => {
+    const snap = await db.collection(USERS).get();
+    for (const userDoc of snap.docs as Array<{ id: string; data: () => Record<string, unknown>; ref: { update: (payload: Record<string, unknown>) => Promise<unknown> } }>) {
+      const data = userDoc.data();
+      if ('pushToken' in data || 'isAdmin' in data) {
+        await migrateUserSecrets(userDoc.id, data, userDoc.ref);
+      }
+    }
   });
 
 export const processForumPost = functions.firestore

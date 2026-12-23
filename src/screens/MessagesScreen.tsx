@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
-import { getUserProfile, listUserProfiles } from '../services/userService';
+import { getUserProfile, listMessageRecipients } from '../services/userService';
 import { listDirectMessageMessages, listDirectMessageThreads, sendDirectMessage } from '../services/messageService';
-import type { DirectMessage, DirectMessageThread, UserProfile } from '../types';
+import type { DirectMessage, DirectMessageThread, MessageRecipient } from '../types';
 import { theme } from '../constants/theme';
 
 export default function MessagesScreen() {
@@ -16,8 +16,8 @@ export default function MessagesScreen() {
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
   const [composing, setComposing] = useState(false);
-  const [recipients, setRecipients] = useState<UserProfile[]>([]);
-  const [recipient, setRecipient] = useState<UserProfile | null>(null);
+  const [recipients, setRecipients] = useState<MessageRecipient[]>([]);
+  const [recipient, setRecipient] = useState<MessageRecipient | null>(null);
 
   const refreshThreads = async (uid: string) => {
     const data = await listDirectMessageThreads(uid);
@@ -75,7 +75,7 @@ export default function MessagesScreen() {
     if (!composing || !user) return;
     let cancelled = false;
     (async () => {
-      const profiles = await listUserProfiles();
+      const profiles = await listMessageRecipients();
       if (!cancelled) {
         setRecipients(profiles.filter((p) => p.uid !== user.uid));
       }

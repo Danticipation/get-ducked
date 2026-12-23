@@ -23,6 +23,17 @@ export interface UserProfile {
   unlockedDucks?: string[];
 }
 
+export interface UserPrivateData {
+  pushToken?: string;
+  isAdmin?: boolean;
+}
+
+export interface MessageRecipient {
+  uid: string;
+  username: string;
+  displayName: string;
+}
+
 export interface DuckEvent {
   id: string;
   fromUid: string;

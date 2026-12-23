@@ -8,9 +8,15 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
     function isAdmin() {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      return request.auth != null && (
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)/private/data)
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)/private/data).data.isAdmin == true
+        ) || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true
+        )
+      );
     }
     function isDmParticipant(data) {
       return data.participantA == request.auth.uid || data.participantB == request.auth.uid;
@@ -22,7 +28,8 @@ service cloud.firestore {
         && request.resource.data.uid == userId
         && request.resource.data.totalPoints == 0
         && request.resource.data.totalDucksGiven == 0
-        && request.resource.data.totalDucksReceived == 0;
+        && request.resource.data.totalDucksReceived == 0
+        && !request.resource.data.keys().hasAny(['pushToken', 'isAdmin']);
       allow update: if isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'uid',
@@ -34,9 +41,28 @@ service cloud.firestore {
           'rankTitle',
           'badges',
           'isAdmin',
+          'pushToken',
           'unlockedDucks'
         ]);
       allow delete: if isOwner(userId);
+
+      match /private/{docId} {
+        allow get: if isOwner(userId) && docId == 'data';
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && docId == 'data'
+          && request.resource.data.keys().hasOnly(['pushToken'])
+          && request.resource.data.pushToken is string
+          && request.resource.data.pushToken.size() > 0
+          && request.resource.data.pushToken.size() < 4096;
+        allow update: if isOwner(userId)
+          && docId == 'data'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushToken'])
+          && request.resource.data.pushToken is string
+          && request.resource.data.pushToken.size() > 0
+          && request.resource.data.pushToken.size() < 4096;
+        allow delete: if false;
+      }
     }
     match /duckEvents/{eventId} {
       allow read: if isAuth();

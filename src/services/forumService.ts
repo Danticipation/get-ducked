@@ -10,7 +10,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { getUserProfile } from './userService';
+import { getUserPrivate, getUserProfile } from './userService';
 import type { ForumFlag, ForumPost, ForumSubject, ForumTargetType, ForumThread } from '../types';
 
 const FORUM_SUBJECTS = 'forumSubjects';
@@ -191,8 +191,8 @@ export async function listOpenFlags(): Promise<ForumFlag[]> {
 }
 
 export async function resolveFlag(uid: string, flagId: string): Promise<ForumFlag> {
-  const profile = await getUserProfile(uid);
-  if (!profile?.isAdmin) {
+  const [profile, privateData] = await Promise.all([getUserProfile(uid), getUserPrivate(uid)]);
+  if (!privateData?.isAdmin && !profile?.isAdmin) {
     throw new Error('Only admins can resolve flags');
   }
   const flagRef = doc(db, FORUM_FLAGS, flagId);
