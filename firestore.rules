@@ -61,7 +61,7 @@ service cloud.firestore {
           && request.resource.data.pushToken is string
           && request.resource.data.pushToken.size() > 0
           && request.resource.data.pushToken.size() < 4096;
-        allow delete: if false;
+        allow delete: if isOwner(userId) && docId == 'data';
       }
     }
     match /duckEvents/{eventId} {

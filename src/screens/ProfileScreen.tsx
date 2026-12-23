@@ -118,6 +118,9 @@ export default function ProfileScreen() {
       try {
         await deleteObject(ref(storage, `rigPhotos/${user.uid}.jpg`));
       } catch {}
+      try {
+        await deleteDoc(doc(db, 'users', user.uid, 'private', 'data'));
+      } catch {}
       await deleteDoc(doc(db, 'users', user.uid));
       await deleteUser(user);
     } catch (e: any) {

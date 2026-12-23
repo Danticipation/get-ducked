@@ -340,24 +340,33 @@ async function migrateUserSecrets(
   data: Record<string, unknown>,
   ref: { update: (payload: Record<string, unknown>) => Promise<unknown> }
 ): Promise<void> {
+  const privateRef = db.collection(USERS).doc(uid).collection('private').doc(USER_PRIVATE_DOC);
+  const privateSnap = await privateRef.get();
+  const existingPrivate = (privateSnap.data() ?? {}) as Record<string, unknown>;
+
   const privateUpdates: Record<string, unknown> = {};
   const publicDeletes: Record<string, unknown> = {};
 
   if ('pushToken' in data) {
-    if (typeof data.pushToken === 'string' && data.pushToken.length > 0) {
-      privateUpdates.pushToken = data.pushToken;
+    const publicToken =
+      typeof data.pushToken === 'string' && data.pushToken.length > 0 ? data.pushToken : null;
+    const hasPrivateToken =
+      typeof existingPrivate.pushToken === 'string' && existingPrivate.pushToken.length > 0;
+    if (publicToken && !hasPrivateToken) {
+      privateUpdates.pushToken = publicToken;
     }
     publicDeletes.pushToken = admin.firestore.FieldValue.delete();
   }
   if ('isAdmin' in data) {
-    if (typeof data.isAdmin === 'boolean') {
+    const hasPrivateAdmin = typeof existingPrivate.isAdmin === 'boolean';
+    if (typeof data.isAdmin === 'boolean' && !hasPrivateAdmin) {
       privateUpdates.isAdmin = data.isAdmin;
     }
     publicDeletes.isAdmin = admin.firestore.FieldValue.delete();
   }
 
   if (Object.keys(privateUpdates).length > 0) {
-    await db.collection(USERS).doc(uid).collection('private').doc(USER_PRIVATE_DOC).set(privateUpdates, { merge: true });
+    await privateRef.set(privateUpdates, { merge: true });
   }
   if (Object.keys(publicDeletes).length > 0) {
     await ref.update(publicDeletes);
@@ -386,6 +395,21 @@ export const sanitizeUserProfile = functions.firestore
     const data = change.after.data();
     if (!data || (!('pushToken' in data) && !('isAdmin' in data))) return;
     await migrateUserSecrets(context.params.uid, data, change.after.ref);
+  });
+
+export const cleanupUserPrivateOnDelete = functions.firestore
+  .document('users/{uid}')
+  .onDelete(async (_snap, context) => {
+    try {
+      await db
+        .collection(USERS)
+        .doc(context.params.uid)
+        .collection('private')
+        .doc(USER_PRIVATE_DOC)
+        .delete();
+    } catch {
+      // Best-effort cleanup; orphaned private docs are harmless once the public user is gone.
+    }
   });
 
 export const migrateUserSecretsSweep = functions.pubsub
