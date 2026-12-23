@@ -10,9 +10,9 @@
 
 | Feature | Status |
 |---|---|
-| Auth (signup / signin / persistence / show-password / forgot-password) | Done |
+| Auth (signup / signin / persistence / show-password / forgot-password / email verification) | Done |
 | Onboarding + QR generation | Done |
-| Profile (read / edit / realtime sync / Instagram link / rig bio) | Done |
+| Profile (read / edit / realtime sync / Instagram link / rig bio / account deletion) | Done |
 | Rig photo upload (Firebase Storage) | Done |
 | Scanner (single-fire lock, duck picker, storied messaging) | Done |
 | Duck inventory (13 types, 4 rarity tiers, unlock engine) | Done |
@@ -21,7 +21,10 @@
 | Cloud Function scoring (first-duck, night owl, revenge, chains) | Done |
 | Cloud Function unlock engine (auto-unlocks ducks based on play) | Done |
 | Weekly leaderboard snapshot (scheduled Sunday 00:00 UTC) | Done |
-| Three-tab navigation (Home / Leaderboard / Profile) | Done |
+| Tab navigation (Home / Leaderboard / Profile / Calendar / Forum) | Done |
+| Forum (subjects, threads, posts, flagging, admin moderation) | Done |
+| Direct messages (threads + messages) | Done |
+| Calendar (trail rides, meet ups, charity, BBQ; posting limited to verified/premium/approved/admin users) | Done |
 | Recent Ducks feed with duck images inline | Done |
 | Storied event messaging (chain / revenge / night / morning) | Done |
 | Quack sound + haptic feedback on duck | Done |
@@ -29,9 +32,11 @@
 | Custom app icon + splash + tab icons | Done |
 | Web companion at ducku.app/profile/{uid} | Done |
 | Native share sheet ("Share my QR") | Done |
+| Deep links (`ducku://` scheme + ducku.app) | Done |
+| Push notification registration (Expo token saved to profile) | Done |
+| Duck push delivery | Partial (server sends via FCM; client stores an Expo push token) |
 | EAS dev build (Android APK) | Done |
-| Firestore rules + indexes + storage rules deployed | Done |
-| Push notifications | Pending |
+| Firestore rules + indexes + storage rules | Done |
 | iOS build | Pending (Apple Dev account needed) |
 | Google Play submission | Pending |
 
@@ -39,16 +44,17 @@
 
 ## Stack
 
-- **Client:** React Native / Expo SDK 54, TypeScript, React Navigation v7
+- **Client:** React Native / Expo SDK 58, TypeScript, React Navigation v7
 - **Auth:** Firebase Auth (email/password, persisted via AsyncStorage)
 - **DB:** Cloud Firestore (realtime `onSnapshot` for profile sync)
 - **Storage:** Firebase Storage (rig photo uploads)
 - **Backend:** Firebase Cloud Functions (v1, TS, Node 20)
 - **Camera + QR:** expo-camera
 - **QR generation:** react-native-qrcode-svg
-- **Sound:** expo-av (bundled .wav)
+- **Sound:** expo-audio (bundled .wav)
 - **Haptics:** expo-haptics
 - **Photo:** expo-image-picker
+- **Push:** expo-notifications
 - **Build:** EAS Build (profile: development, Android APK)
 - **Website:** Next.js 16 / Tailwind / Netlify (ducku.app)
 
@@ -58,48 +64,60 @@
 
 ```
 .
-├── App.tsx                   # Root navigator, tab bar, unlock modal
-├── index.tsx                  # Expo entry point
-├── app.json                   # Expo config
-├── eas.json                   # EAS Build profiles
-├── metro.config.js            # Audio asset extensions
-├── firebase.json             # Firebase CLI config
-├── firestore.rules           # Security rules (public profile reads)
-├── firestore.indexes.json    # Composite indexes
-├── storage.rules             # Storage rules (rig photos)
-├── functions/                # Cloud Functions (scoring + unlock engine)
-├── assets/
-│  ├── duck-*.png               # 13 duck illustrations
-│  ├── tab-*.png                # Custom tab bar icons
-│  ├── icon.png                 # App icon
-│  ├── splash.png               # Splash screen
-│  └── sounds/quack.wav         # Quack sound effect
-├── src/
-│  ├── config/firebase.ts       # Firebase init (AsyncStorage persistence)
-│  ├── constants/
-│  │  ├── theme.ts               # Dark theme colors
-│  │  ├── ducks.ts               # Duck registry (13 types, rarities, unlock hints)
-│  │  └── env.ts                 # Env readers
-│  ├── contexts/AuthContext.tsx  # Realtime profile sync via onSnapshot
-│  ├── components/
-│  │  ├── DuckPicker.tsx         # Duck selection modal
-│  │​​└── DuckUnlockedModal.tsx  # Unlock celebration
-│  ├── screens/
-│  │  ├── AuthScreen.tsx        # Dark theme, show/hide pwd, forgot pwd
-│  │  ├── OnboardingScreen.tsx   # Duck name + QR generation
-│  │  ├── HomeScreen.tsx         # Stats, scan-a-duck CTA, recent feed
-│  │  ├── ScannerScreen.tsx      # Camera, duck picker, quack+haptic
-│  │  ├── LeaderboardScreen.tsx  # Weekly + all-time
-│  │  └── ProfileScreen.tsx      # Bio, rig details, QR, share
-│  ├── services/
-│  │  ├── duckService.ts         # recordDuck + getRecentDucks
-│  │  ├── userService.ts         # CRUD + leaderboards
-│  │  └── photoService.ts        # Rig photo upload to Storage
-│  ├── types/index.ts           # UserProfile, DuckEvent, etc.
-│  └── utils/
-│     ├── qr.ts                   # QR payload gen/parse
-│     └── storyMessages.ts        # Storied headlines + feed lines
-└── docs/plans/               # Original design + implementation plans
+├─ App.tsx                   # Root navigator, tab bar, unlock modal, deep links
+├─ index.tsx                 # Expo entry point
+├─ app.json                  # Expo config (scheme: ducku)
+├─ eas.json                  # EAS Build profiles
+├─ metro.config.js           # Audio asset extensions
+├─ firebase.json             # Firebase CLI config
+├─ firestore.rules           # Security rules
+├─ firestore.indexes.json    # Composite indexes
+├─ storage.rules             # Storage rules (rig photos)
+├─ functions/                # Cloud Functions
+│  └─ src/
+│     ├─ index.ts            # Scoring, unlocks, leaderboard, push, profile sanitize
+│     └─ forumModerationRules.ts
+├─ assets/
+│  ├─ duck-*.png             # Duck illustrations
+│  ├─ tab-*.png              # Custom tab bar icons
+│  ├─ icon.png               # App icon
+│  ├─ splash.png             # Splash screen
+│  └─ sounds/quack.wav       # Quack sound effect
+├─ src/
+│  ├─ config/firebase.ts     # Firebase init (AsyncStorage persistence)
+│  ├─ constants/
+│  │  ├─ theme.ts            # Dark theme colors
+│  │  ├─ ducks.ts            # Duck registry (13 types, rarities, unlock hints)
+│  │  └─ env.ts              # Env readers
+│  ├─ contexts/AuthContext.tsx   # Realtime profile sync via onSnapshot
+│  ├─ components/
+│  │  ├─ DuckPicker.tsx         # Duck selection modal
+│  │  └─ DuckUnlockedModal.tsx   # Unlock celebration
+│  ├─ screens/
+│  │  ├─ AuthScreen.tsx         # Dark theme, show/hide pwd, forgot pwd
+│  │  ├─ OnboardingScreen.tsx    # Duck name + QR generation
+│  │  ├─ HomeScreen.tsx          # Stats, scan-a-duck CTA, recent feed, revenge
+│  │  ├─ ScannerScreen.tsx       # Camera, duck picker, quack+haptic
+│  │  ├─ LeaderboardScreen.tsx   # Weekly + all-time
+│  │  ├─ ProfileScreen.tsx       # Bio, rig details, QR, share, delete, links
+│  │  ├─ CalendarScreen.tsx      # Community events calendar
+│  │  ├─ ForumScreen.tsx         # Forum subject list
+│  │  ├─ SubjectScreen.tsx       # Threads in a subject
+│  │  ├─ ThreadScreen.tsx        # Posts in a thread
+│  │  └─ MessagesScreen.tsx      # Direct messages
+│  ├─ services/
+│  │  ├─ duckService.ts          # recordDuck + getRecentDucks
+│  │  ├─ userService.ts          # CRUD + leaderboards
+│  │  ├─ photoService.ts         # Rig photo upload to Storage
+│  │  ├─ forumService.ts         # Subjects, threads, posts, flags, moderation
+│  │  ├─ messageService.ts       # DM threads + messages
+│  │  ├─ calendarService.ts      # Calendar events + poster eligibility
+│  │  └─ notificationService.ts  # Push registration
+│  ├─ types/index.ts            # UserProfile, DuckEvent, CalendarEvent, etc.
+│  └─ utils/
+│     ├─ qr.ts                  # QR payload gen/parse
+│     └─ storyMessages.ts       # Storied headlines + feed lines
+└─ docs/plans/                  # Original design + implementation plans
 ```
 
 ---
@@ -136,6 +154,12 @@
 | Revenge (they ducked you first) | double points |
 | Duck chain (3+ in a row) | +10 bonus + double |
 | Self-duck (shame!) | -5 |
+
+---
+
+## Event posting
+
+Calendar events (trail rides, meet ups, charity events, BBQs) can only be posted by users marked `isVerified`, `isPremium`, `isApprovedPoster`, or `isAdmin`. Everyone signed in can read the calendar. The Firestore rules enforce this server-side, not just in the UI.
 
 ---
 
@@ -184,15 +208,14 @@ Each user has a public profile page at `https://ducku.app/profile/{uid}` showing
 
 ## Next steps
 
-1. Push notifications (makes getting ducked buzz your pocket)
-2. Tappable ducker link in feed (tap to view profile + plot revenge)
-3. iOS build (requires Apple Developer account)
-4. Google Play submission
-5. Global activity feed
-6. Location tagging on duck events
-7. Proximity signal ("2 players nearby")
-8. Rivalry system (auto-generated top rival)
-9. Cosmetic monetization (profile themes, special duck skins)
+1. Tappable ducker link in feed (tap to view profile + plot revenge)
+2. iOS build (requires Apple Developer account)
+3. Google Play submission
+4. Global activity feed
+5. Location tagging on duck events
+6. Proximity signal ("2 players nearby")
+7. Rivalry system (auto-generated top rival)
+8. Cosmetic monetization (profile themes, special duck skins)
 
 ---
 
