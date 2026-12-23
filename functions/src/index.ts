@@ -20,6 +20,18 @@ const SELF_DUCK_PENALTY = -5;
 
 const DEFAULT_DUCKS = ['classic', 'trail', 'racer'];
 
+// Keep this order in sync with SPECIAL_DUCKS in src/constants/ducks.ts.
+// Each duck unlocks at a total-points milestone.
+const SPECIAL_DUCK_IDS = [
+  'alien', 'astronaut', 'beetlejuice', 'biker', 'black-cat', 'bodybuilder',
+  'cheshire', 'chola', 'cholo', 'construction', 'cop', 'devil', 'dog',
+  'el-jefe', 'female-body-builder', 'fireman', 'hillary', 'hipster',
+  'jessica-rabbit', 'little-black-dress', 'medusa', 'patriotic', 'pickle-rick',
+  'pirate', 'posh', 'pretensious', 'skeleton', 'trump', 'wednesday',
+];
+const SPECIAL_DUCK_START_POINTS = 25;
+const SPECIAL_DUCK_STEP_POINTS = 25;
+
 function getRankTitle(totalPoints: number): string {
   if (totalPoints >= 200) return 'Supreme Duckinator';
   if (totalPoints >= 50) return 'Quack Assassin';
@@ -95,6 +107,13 @@ async function checkUnlocks(
   if (!current.has('green') && isEarlyBird(timestamp)) {
     newDucks.push('green');
   }
+
+  // Special collectible ducks: one per points milestone.
+  SPECIAL_DUCK_IDS.forEach((id, i) => {
+    if (!current.has(id) && totalPoints >= SPECIAL_DUCK_START_POINTS + i * SPECIAL_DUCK_STEP_POINTS) {
+      newDucks.push(id);
+    }
+  });
 
   // --- Expensive checks (extra reads, only if not already unlocked) ---
 
