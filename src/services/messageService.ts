@@ -15,6 +15,26 @@ import type { DirectMessage, DirectMessageThread } from '../types';
 const DIRECT_MESSAGE_THREADS = 'directMessageThreads';
 const DIRECT_MESSAGES = 'directMessages';
 
+export function canonicalDirectMessageThreadId(uidA: string, uidB: string): string {
+  const [participantA, participantB] = [uidA, uidB].sort();
+  return `${participantA}_${participantB}`;
+}
+
+function assertThreadMatchesParticipants(
+  thread: DirectMessageThread,
+  uid: string,
+  toUid: string
+): void {
+  const expectedId = canonicalDirectMessageThreadId(uid, toUid);
+  if (thread.id !== expectedId) {
+    throw new Error('Invalid conversation');
+  }
+  const participants = new Set([thread.participantA, thread.participantB]);
+  if (!participants.has(uid) || !participants.has(toUid)) {
+    throw new Error('Invalid conversation');
+  }
+}
+
 function requireNonEmpty(value: string, name: string): void {
   if (!value || value.trim().length === 0) {
     throw new Error(`${name} must not be empty`);
@@ -73,11 +93,36 @@ export async function sendDirectMessage(
     throw new Error('Cannot message yourself');
   }
   const [participantA, participantB] = [uid, toUid].sort();
-  const threadId = `${participantA}_${participantB}`;
+  const threadId = canonicalDirectMessageThreadId(uid, toUid);
   const threadRef = doc(db, DIRECT_MESSAGE_THREADS, threadId);
-  const threadSnap = await getDoc(threadRef);
-  if (!threadSnap.exists()) {
-    await setDoc(threadRef, { participantA, participantB });
+  let threadReady = false;
+  try {
+    const threadSnap = await getDoc(threadRef);
+    if (threadSnap.exists()) {
+      assertThreadMatchesParticipants(
+        toDoc<DirectMessageThread>(threadSnap.id, threadSnap.data()),
+        uid,
+        toUid
+      );
+      threadReady = true;
+    }
+  } catch {
+    // Missing docs are not readable; create path handles new threads.
+  }
+  if (!threadReady) {
+    try {
+      await setDoc(threadRef, { participantA, participantB });
+    } catch {
+      const retry = await getDoc(threadRef);
+      if (!retry.exists()) {
+        throw new Error('Could not start conversation');
+      }
+      assertThreadMatchesParticipants(
+        toDoc<DirectMessageThread>(retry.id, retry.data()),
+        uid,
+        toUid
+      );
+    }
   }
   const now = Date.now();
   const ref = await addDoc(collection(db, DIRECT_MESSAGES), {

@@ -21,6 +21,12 @@ service cloud.firestore {
     function isDmParticipant(data) {
       return data.participantA == request.auth.uid || data.participantB == request.auth.uid;
     }
+  function dmThreadIdMatchesParticipants(threadId, participantA, participantB) {
+      return participantA is string
+        && participantB is string
+        && participantA < participantB
+        && threadId == participantA + '_' + participantB;
+    }
     match /users/{userId} {
       allow get: if true;
       allow list: if isAuth();
@@ -139,12 +145,17 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
     match /directMessageThreads/{threadId} {
-      allow get: if isAuth() && (resource == null || isDmParticipant(resource.data));
+      allow get: if isAuth() && resource != null && isDmParticipant(resource.data);
       allow list: if isAuth() && isDmParticipant(resource.data);
       allow create: if isAuth()
         && request.resource.data.participantA is string
         && request.resource.data.participantB is string
         && request.resource.data.participantA != request.resource.data.participantB
+        && dmThreadIdMatchesParticipants(
+          threadId,
+          request.resource.data.participantA,
+          request.resource.data.participantB
+        )
         && isDmParticipant(request.resource.data)
         && request.resource.data.keys().hasOnly(['participantA', 'participantB']);
       allow update, delete: if false;
