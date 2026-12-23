@@ -1,0 +1,29 @@
+{
+  "decisions": [
+    {
+      "id": "forum-surface",
+      "title": "Forum delivery surface",
+      "options": ["Expo web route", "Native screens only", "Both native and web"],
+      "recommended": "Expo web route",
+      "answer": "Expo web route"
+    },
+    {
+      "id": "ai-moderator",
+      "title": "AI Moderator mechanism",
+      "options": ["Rule-based keyword filter in Cloud Function", "External LLM API", "Manual admin review only"],
+      "recommended": "Rule-based keyword filter in Cloud Function",
+      "answer": "Rule-based keyword filter in Cloud Function"
+    },
+    {
+      "id": "direct-messages",
+      "title": "Direct message scope",
+      "options": ["1-to-1 direct messages", "Also group messages"],
+      "recommended": "1-to-1 direct messages",
+      "answer": "1-to-1 direct messages"
+    }
+  ],
+  "blocking": null,
+  "context": {
+    "template": "App.tsx root navigator (native stack + bottom tab)"
+  }
+}

@@ -7,6 +7,20 @@ service cloud.firestore {
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+    function isAdmin() {
+      return request.auth != null && (
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)/private/data)
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)/private/data).data.isAdmin == true
+        ) || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true
+        )
+      );
+    }
+    function isDmParticipant(data) {
+      return data.participantA == request.auth.uid || data.participantB == request.auth.uid;
+    }
     match /users/{userId} {
       allow get: if true;
       allow list: if isAuth();
@@ -14,7 +28,8 @@ service cloud.firestore {
         && request.resource.data.uid == userId
         && request.resource.data.totalPoints == 0
         && request.resource.data.totalDucksGiven == 0
-        && request.resource.data.totalDucksReceived == 0;
+        && request.resource.data.totalDucksReceived == 0
+        && !request.resource.data.keys().hasAny(['pushToken', 'isAdmin']);
       allow update: if isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'uid',
@@ -26,9 +41,28 @@ service cloud.firestore {
           'rankTitle',
           'badges',
           'isAdmin',
+          'pushToken',
           'unlockedDucks'
         ]);
       allow delete: if isOwner(userId);
+
+      match /private/{docId} {
+        allow get: if isOwner(userId) && docId == 'data';
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && docId == 'data'
+          && request.resource.data.keys().hasOnly(['pushToken'])
+          && request.resource.data.pushToken is string
+          && request.resource.data.pushToken.size() > 0
+          && request.resource.data.pushToken.size() < 4096;
+        allow update: if isOwner(userId)
+          && docId == 'data'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushToken'])
+          && request.resource.data.pushToken is string
+          && request.resource.data.pushToken.size() > 0
+          && request.resource.data.pushToken.size() < 4096;
+        allow delete: if isOwner(userId) && docId == 'data';
+      }
     }
     match /duckEvents/{eventId} {
       allow read: if isAuth();
@@ -44,6 +78,95 @@ service cloud.firestore {
     match /leaderboards/{docId} {
       allow read: if isAuth();
       allow write: if false;
+    }
+    match /forumSubjects/{subjectId} {
+      allow read: if isAuth();
+      allow list: if isAuth();
+      allow create: if isAuth()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.keys().hasOnly(['title', 'description', 'createdBy', 'createdAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && (!('description' in request.resource.data) || request.resource.data.description == null || request.resource.data.description is string);
+      allow update, delete: if false;
+    }
+    match /forumThreads/{threadId} {
+      allow read: if isAuth();
+      allow list: if isAuth();
+      allow create: if isAuth()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.keys().hasOnly(['subjectId', 'title', 'createdBy', 'createdAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0;
+      allow update, delete: if false;
+    }
+    match /forumPosts/{postId} {
+      allow read: if isAuth() && resource.data.isHidden == false;
+      allow list: if isAuth() && resource.data.isHidden == false;
+      allow create: if isAuth()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['threadId', 'authorUid', 'body', 'createdAt', 'isHidden'])
+        && request.resource.data.threadId is string
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.isHidden == false;
+      allow update, delete: if false;
+    }
+    match /forumFlags/{flagId} {
+      allow read: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAuth()
+        && request.resource.data.flaggedBy == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.targetType is string
+        && request.resource.data.targetId is string
+        && (request.resource.data.targetType == 'post' || request.resource.data.targetType == 'thread')
+        && request.resource.data.keys().hasOnly(['targetType', 'targetId', 'flaggedBy', 'reason', 'status'])
+        && (!('reason' in request.resource.data) || request.resource.data.reason == null || request.resource.data.reason is string)
+        && (
+          (request.resource.data.targetType == 'post'
+            && get(/databases/$(database)/documents/forumPosts/$(request.resource.data.targetId)).data.authorUid != request.auth.uid)
+          || (request.resource.data.targetType == 'thread'
+            && get(/databases/$(database)/documents/forumThreads/$(request.resource.data.targetId)).data.createdBy != request.auth.uid)
+        );
+      allow update: if isAdmin()
+        && request.resource.data.status == 'resolved'
+        && request.resource.data.resolvedBy == request.auth.uid;
+      allow delete: if false;
+    }
+    match /forumModeration/{actionId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+    match /directMessageThreads/{threadId} {
+      allow get: if isAuth() && (resource == null || isDmParticipant(resource.data));
+      allow list: if isAuth() && isDmParticipant(resource.data);
+      allow create: if isAuth()
+        && request.resource.data.participantA is string
+        && request.resource.data.participantB is string
+        && request.resource.data.participantA != request.resource.data.participantB
+        && isDmParticipant(request.resource.data)
+        && request.resource.data.keys().hasOnly(['participantA', 'participantB']);
+      allow update, delete: if false;
+    }
+    match /directMessages/{messageId} {
+      allow read: if isAuth()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow list: if isAuth()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if isAuth()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromUid != request.resource.data.toUid
+        && request.resource.data.toUid is string
+        && request.resource.data.threadId is string
+        && request.resource.data.keys().hasOnly(['threadId', 'fromUid', 'toUid', 'body', 'createdAt'])
+        && exists(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId))
+        && isDmParticipant(get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data)
+        && (
+          request.resource.data.toUid == get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data.participantA
+          || request.resource.data.toUid == get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data.participantB
+        );
+      allow update, delete: if false;
     }
   }
 }

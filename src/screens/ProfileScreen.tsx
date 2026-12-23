@@ -1,8 +1,20 @@
-﻿import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Share, Image, Linking } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  Share,
+  Image,
+  Linking,
+  Platform,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import QRCode from 'react-native-qrcode-svg';
-let ImagePicker: any = null;
 import { deleteUser, signOut } from 'firebase/auth';
 import { deleteDoc, doc } from 'firebase/firestore';
 import { deleteObject, ref } from 'firebase/storage';
@@ -13,6 +25,7 @@ import { uploadRigPhoto } from '../services/photoService';
 import { getProfileQRPayload } from '../utils/qr';
 import { taglineForRank } from '../utils/storyMessages';
 import { theme } from '../constants/theme';
+let ImagePicker: any = null;
 
 const JEEP_MODELS = ['Wrangler','Gladiator','Cherokee','Grand Cherokee','Renegade','Compass','Wagoneer','Other'];
 
@@ -25,6 +38,7 @@ function streakHint(c: number): string {
 
 export default function ProfileScreen() {
   const { user, profile } = useAuth();
+  const navigation = useNavigation<any>();
   const [editing, setEditing] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -37,7 +51,9 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
+  const [prevProfile, setPrevProfile] = useState(profile);
+  if (profile !== prevProfile) {
+    setPrevProfile(profile);
     setUsername(profile?.username ?? '');
     setDisplayName(profile?.displayName ?? '');
     setJeepNickname(profile?.jeepNickname ?? '');
@@ -46,7 +62,7 @@ export default function ProfileScreen() {
     setJeepModel(profile?.jeepModel ?? '');
     setMods(profile?.mods ?? '');
     setInstagramHandle(profile?.instagramHandle ?? '');
-  }, [profile]);
+  }
 
   const handleSave = async () => {
     if (!user) return;
@@ -54,7 +70,7 @@ export default function ProfileScreen() {
     try {
       await updateUserProfile(user.uid, { username, displayName, jeepNickname, jeepColor, jeepYear, jeepModel, mods, instagramHandle });
       setEditing(false);
-    } catch (e) { Alert.alert('Error', 'Could not save.'); }
+    } catch { Alert.alert('Error', 'Could not save.'); }
     finally { setSaving(false); }
   };
 
@@ -63,7 +79,7 @@ export default function ProfileScreen() {
     if (!ImagePicker) {
       try {
         ImagePicker = await import('expo-image-picker');
-      } catch (e) {
+      } catch {
         Alert.alert('Not available', 'Photo upload requires a newer app build. Coming soon!');
         return;
       }
@@ -76,41 +92,63 @@ export default function ProfileScreen() {
     try {
       const url = await uploadRigPhoto(user.uid, uri);
       await updateUserProfile(user.uid, { rigPhotoUrl: url });
-    } catch (e) { Alert.alert('Upload failed', 'Could not upload photo.'); }
+    } catch { Alert.alert('Upload failed', 'Could not upload photo.'); }
     finally { setUploading(false); }
   };
 
   const handleShareQR = async () => {
     if (!user) return;
     const url = `https://ducku.app/profile/${user.uid}`;
-    try { await Share.share({ message: `Duck ${profile?.displayName || 'me'} on Duck U: ${url}`, url, title: 'Duck me' }); } catch (e) {}
+    try { await Share.share({ message: `Duck ${profile?.displayName || 'me'} on Duck U: ${url}`, url, title: 'Duck me' }); } catch {}
+  };
+
+  const performDelete = async () => {
+    if (!user) return;
+    const lastSignInMs = user.metadata.lastSignInTime
+      ? new Date(user.metadata.lastSignInTime).getTime()
+      : 0;
+    if (Date.now() - lastSignInMs > 4 * 60 * 1000) {
+      const msg = 'For security, please sign out, sign back in, and tap Delete my account again.';
+      if (Platform.OS === 'web') window.alert(msg);
+      else Alert.alert('Sign in again required', msg);
+      return;
+    }
+
+    try {
+      try {
+        await deleteObject(ref(storage, `rigPhotos/${user.uid}.jpg`));
+      } catch {}
+      try {
+        await deleteDoc(doc(db, 'users', user.uid, 'private', 'data'));
+      } catch {}
+      await deleteDoc(doc(db, 'users', user.uid));
+      await deleteUser(user);
+    } catch (e: any) {
+      const msg =
+        e?.code === 'auth/requires-recent-login'
+          ? 'For security, please sign out, sign back in, and try again.'
+          : e instanceof Error
+            ? e.message
+            : 'Delete failed.';
+      if (Platform.OS === 'web') window.alert(msg);
+      else Alert.alert('Delete failed', msg);
+    }
   };
 
   const handleDeleteAccount = async () => {
     if (!user) return;
-    Alert.alert(
-      'Delete account?',
-      'This removes your profile and signs you out. You may need to sign in again first.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              try {
-                await deleteObject(ref(storage, `rigPhotos/${user.uid}.jpg`));
-              } catch (_) {}
-              await deleteDoc(doc(db, 'users', user.uid));
-              await deleteUser(user);
-            } catch (e) {
-              const msg = e instanceof Error ? e.message : 'Delete failed.';
-              Alert.alert('Delete failed', msg);
-            }
-          },
-        },
-      ]
-    );
+    const title = 'Delete account?';
+    const body = 'This permanently deletes your profile, rig photo, and account.';
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title}\n\n${body}`)) {
+        await performDelete();
+      }
+      return;
+    }
+    Alert.alert(title, body, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void performDelete() },
+    ]);
   };
 
   if (!profile || !user) return null;
@@ -185,6 +223,9 @@ export default function ProfileScreen() {
             <TouchableOpacity style={s.obtn} onPress={()=>setEditing(true)} activeOpacity={0.7}><Text style={s.obtnT}>Edit profile</Text></TouchableOpacity>
           </View>
         )}
+        <TouchableOpacity style={s.db} onPress={() => navigation.navigate('Messages')} activeOpacity={0.7}>
+          <Text style={s.dbT}>Direct messages</Text>
+        </TouchableOpacity>
         <Text style={s.sectionTitle}>My duck QR</Text>
         <Text style={s.qrHint}>Print it. Share it. Get ducked.</Text>
         <View style={s.qrW}><QRCode value={qrValue} size={200} backgroundColor="#fff" color="#0A0A0A" /></View>

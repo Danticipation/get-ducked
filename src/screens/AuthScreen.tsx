@@ -63,7 +63,7 @@ export default function AuthScreen() {
         if (user) {
           try {
             await sendEmailVerification(user);
-          } catch (_) {}
+          } catch {}
           const profile = await getUserProfile(user.uid);
           if (!profile) {
             try {
@@ -106,7 +106,7 @@ export default function AuthScreen() {
     >
       <Image source={LOGO} style={styles.logo} resizeMode="contain" />
       <Text style={styles.title}>Duck U</Text>
-      <Text style={styles.tagline}>Don't be Wack, Do Quack!</Text>
+      <Text style={styles.tagline}>Don&apos;t be Wack, Do Quack!</Text>
       <View style={styles.form}>
         <TextInput
           style={styles.input}

@@ -53,17 +53,15 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
     return arr.findIndex((x) => x.eventId === e.eventId && x.direction === e.direction) === i;
   });
 
-  const loadRecent = useCallback(async () => {
+  const loadRecent = useCallback(() => {
     if (!user) return;
-    try {
-      const data = await getRecentDucks(user.uid, 10);
-      setRecent(data);
-    } catch (e) {
-      setRecent([]);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+    getRecentDucks(user.uid, 10)
+      .then((data) => setRecent(data))
+      .catch(() => setRecent([]))
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, [user]);
 
   useEffect(() => {

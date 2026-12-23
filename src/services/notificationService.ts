@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import Constants from 'expo-constants';
-import { updateUserProfile } from './userService';
+import { setUserPushToken } from './userService';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -28,7 +29,7 @@ export async function registerForPushNotificationsAsync(uid: string): Promise<st
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Duck Alerts',
-        importance: Notifications.AndroidImportance.HIGH,
+        importance: AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 150, 250],
         lightColor: '#FFB800',
       });
@@ -41,7 +42,7 @@ export async function registerForPushNotificationsAsync(uid: string): Promise<st
       : await Notifications.getExpoPushTokenAsync();
     const token = tokenData.data;
     if (token) {
-      await updateUserProfile(uid, { pushToken: token } as any);
+      await setUserPushToken(uid, token);
     }
     return token;
   } catch (e) {

@@ -13,6 +13,10 @@ import HomeScreen from './src/screens/HomeScreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+import ForumScreen from './src/screens/ForumScreen';
+import SubjectScreen from './src/screens/SubjectScreen';
+import ThreadScreen from './src/screens/ThreadScreen';
+import MessagesScreen from './src/screens/MessagesScreen';
 import DuckUnlockedModal from './src/components/DuckUnlockedModal';
 import { theme } from './src/constants/theme';
 import { DEFAULT_DUCKS } from './src/constants/ducks';
@@ -110,11 +114,31 @@ function MainTabs() {
       />
       <Tab.Screen
         name="Profile"
-        component={ProfileScreen}
         options={{
           tabBarIcon: ({ focused }) => <TabIcon source={TAB_PROFILE} focused={focused} />,
         }}
-      />
+      >
+        {(props) => (
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="Messages" component={MessagesScreen} />
+          </Stack.Navigator>
+        )}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Forum"
+        options={{
+          tabBarIcon: ({ focused }) => <TabIcon source={TAB_HOME} focused={focused} />,
+        }}
+      >
+        {(props) => (
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="ForumList" component={ForumScreen} />
+            <Stack.Screen name="Subject" component={SubjectScreen} />
+            <Stack.Screen name="Thread" component={ThreadScreen} />
+          </Stack.Navigator>
+        )}
+      </Tab.Screen>
     </Tab.Navigator>
   );
 }

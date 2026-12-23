@@ -9,18 +9,45 @@ import {
   limit,
   where,
 } from 'firebase/firestore';
-import { db } from '../config/firebase';
-import type { UserProfile, WeeklyLeaderboardDoc } from '../types';
+import { httpsCallable } from 'firebase/functions';
+import { db, cloudFunctions } from '../config/firebase';
+import type { MessageRecipient, UserPrivateData, UserProfile, WeeklyLeaderboardDoc } from '../types';
 import { DEFAULT_DUCKS } from '../constants/ducks';
 
 const USERS = 'users';
+const USER_PRIVATE_DOC = 'data';
 const DEFAULT_USERNAME = 'JeepQuack42';
+
+/** Drop server-only fields that must not live on publicly readable user docs. */
+export function toPublicUserProfile(uid: string, data: Record<string, unknown>): UserProfile {
+  const { pushToken: _pushToken, isAdmin: _isAdmin, ...publicFields } = data;
+  return { uid, ...publicFields } as UserProfile;
+}
 
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   const ref = doc(db, USERS, uid);
   const snap = await getDoc(ref);
   if (!snap.exists()) return null;
-  return { uid: snap.id, ...snap.data() } as UserProfile;
+  return toPublicUserProfile(snap.id, snap.data() as Record<string, unknown>);
+}
+
+export async function listMessageRecipients(): Promise<MessageRecipient[]> {
+  const callable = httpsCallable<Record<string, never>, MessageRecipient[]>(
+    cloudFunctions,
+    'listMessageRecipients'
+  );
+  const result = await callable({});
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function getUserPrivate(uid: string): Promise<UserPrivateData | null> {
+  const snap = await getDoc(doc(db, USERS, uid, 'private', USER_PRIVATE_DOC));
+  if (!snap.exists()) return null;
+  return snap.data() as UserPrivateData;
+}
+
+export async function setUserPushToken(uid: string, pushToken: string): Promise<void> {
+  await setDoc(doc(db, USERS, uid, 'private', USER_PRIVATE_DOC), { pushToken }, { merge: true });
 }
 
 export async function createUserProfile(
@@ -52,14 +79,16 @@ export async function createUserProfile(
     // Remove any undefined values — Firestore rejects them.
     Object.keys(profile).forEach((k) => {
       if ((profile as any)[k] === undefined) delete (profile as any)[k];
-    });  
+    });
+    delete (profile as any).pushToken;
+    delete (profile as any).isAdmin;
   await setDoc(ref, profile);
-  return profile as UserProfile;
+  return toPublicUserProfile(uid, profile as Record<string, unknown>);
 }
 
 export async function updateUserProfile(
   uid: string,
-  updates: Partial<Pick<UserProfile, 'username' | 'displayName' | 'avatarUrl' | 'jeepNickname' | 'jeepColor' | 'jeepYear' | 'jeepModel' | 'mods' | 'instagramHandle' | 'rigPhotoUrl' | 'onboarded' | 'pushToken'>>
+  updates: Partial<Pick<UserProfile, 'username' | 'displayName' | 'avatarUrl' | 'jeepNickname' | 'jeepColor' | 'jeepYear' | 'jeepModel' | 'mods' | 'instagramHandle' | 'rigPhotoUrl' | 'onboarded'>>
 ): Promise<void> {
   const ref = doc(db, USERS, uid);
   await setDoc(ref, updates as Record<string, unknown>, { merge: true });
@@ -72,7 +101,7 @@ export async function getAllTimeLeaderboard(limitCount: number = 50): Promise<Us
     limit(limitCount)
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserProfile));
+  return snap.docs.map((d) => toPublicUserProfile(d.id, d.data() as Record<string, unknown>));
 }
 
 function getWeekStart(date: Date): string {

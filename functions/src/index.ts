@@ -1,12 +1,15 @@
 import * as functions from 'firebase-functions/v1';
 import * as admin from 'firebase-admin';
+import { MODERATION_KEYWORDS } from './forumModerationRules';
 
 admin.initializeApp();
 
 const db = admin.firestore();
 const USERS = 'users';
+const USER_PRIVATE_DOC = 'data';
 const DUCK_EVENTS = 'duckEvents';
 const LEADERBOARDS = 'leaderboards';
+const FORUM_MODERATION = 'forumModeration';
 
 const BASE_FIRST_DUCK = 5;
 const BASE_REGULAR = 3;
@@ -248,7 +251,9 @@ export const processDuckEvent = functions.firestore
         const fromDisplayName = fromData?.displayName ?? fromData?.username ?? 'Someone';
         const duckType = (data.duckType as string) || 'classic';
         const duckLabel = duckType.replace(/^\w/, (c) => c.toUpperCase());
-        const pushToken = toData?.pushToken as string | undefined;
+        const toPrivateSnap = await db.collection(USERS).doc(toUid).collection('private').doc(USER_PRIVATE_DOC).get();
+        const pushToken = (toPrivateSnap.data()?.pushToken as string | undefined)
+          ?? (toData?.pushToken as string | undefined);
         if (pushToken) {
           const title = isRevenge ? '🔥 REVENGE DUCK!' : "🦆 You've been ducked!";
           const body = isRevenge
@@ -328,4 +333,111 @@ export const weeklyLeaderboardSnapshot = functions.pubsub
       batch.set(ref, { weekStart: weekStartStr, userId, score, rank: index + 1 });
     });
     await batch.commit();
+  });
+
+async function migrateUserSecrets(
+  uid: string,
+  data: Record<string, unknown>,
+  ref: { update: (payload: Record<string, unknown>) => Promise<unknown> }
+): Promise<void> {
+  const privateRef = db.collection(USERS).doc(uid).collection('private').doc(USER_PRIVATE_DOC);
+  const privateSnap = await privateRef.get();
+  const existingPrivate = (privateSnap.data() ?? {}) as Record<string, unknown>;
+
+  const privateUpdates: Record<string, unknown> = {};
+  const publicDeletes: Record<string, unknown> = {};
+
+  if ('pushToken' in data) {
+    const publicToken =
+      typeof data.pushToken === 'string' && data.pushToken.length > 0 ? data.pushToken : null;
+    const hasPrivateToken =
+      typeof existingPrivate.pushToken === 'string' && existingPrivate.pushToken.length > 0;
+    if (publicToken && !hasPrivateToken) {
+      privateUpdates.pushToken = publicToken;
+    }
+    publicDeletes.pushToken = admin.firestore.FieldValue.delete();
+  }
+  if ('isAdmin' in data) {
+    const hasPrivateAdmin = typeof existingPrivate.isAdmin === 'boolean';
+    if (typeof data.isAdmin === 'boolean' && !hasPrivateAdmin) {
+      privateUpdates.isAdmin = data.isAdmin;
+    }
+    publicDeletes.isAdmin = admin.firestore.FieldValue.delete();
+  }
+
+  if (Object.keys(privateUpdates).length > 0) {
+    await privateRef.set(privateUpdates, { merge: true });
+  }
+  if (Object.keys(publicDeletes).length > 0) {
+    await ref.update(publicDeletes);
+  }
+}
+
+export const listMessageRecipients = functions.https.onCall(async (_data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'Sign in required');
+  }
+  const snap = await db.collection(USERS).get();
+  return snap.docs.map((d: { id: string; data: () => { username?: unknown; displayName?: unknown } }) => {
+    const data = d.data();
+    return {
+      uid: d.id,
+      username: typeof data.username === 'string' ? data.username : '',
+      displayName: typeof data.displayName === 'string' ? data.displayName : '',
+    };
+  });
+});
+
+export const sanitizeUserProfile = functions.firestore
+  .document('users/{uid}')
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return;
+    const data = change.after.data();
+    if (!data || (!('pushToken' in data) && !('isAdmin' in data))) return;
+    await migrateUserSecrets(context.params.uid, data, change.after.ref);
+  });
+
+export const cleanupUserPrivateOnDelete = functions.firestore
+  .document('users/{uid}')
+  .onDelete(async (_snap, context) => {
+    try {
+      await db
+        .collection(USERS)
+        .doc(context.params.uid)
+        .collection('private')
+        .doc(USER_PRIVATE_DOC)
+        .delete();
+    } catch {
+      // Best-effort cleanup; orphaned private docs are harmless once the public user is gone.
+    }
+  });
+
+export const migrateUserSecretsSweep = functions.pubsub
+  .schedule('every 60 minutes')
+  .onRun(async () => {
+    const snap = await db.collection(USERS).get();
+    for (const userDoc of snap.docs as Array<{ id: string; data: () => Record<string, unknown>; ref: { update: (payload: Record<string, unknown>) => Promise<unknown> } }>) {
+      const data = userDoc.data();
+      if ('pushToken' in data || 'isAdmin' in data) {
+        await migrateUserSecrets(userDoc.id, data, userDoc.ref);
+      }
+    }
+  });
+
+export const processForumPost = functions.firestore
+  .document('forumPosts/{postId}')
+  .onCreate(async (snap, context) => {
+    const data = snap.data();
+    if (!data || data.isHidden === true) return;
+    const body = (data.body as string) || '';
+    const lower = body.toLowerCase();
+    const matched = MODERATION_KEYWORDS.find((k) => lower.includes(k.toLowerCase()));
+    if (!matched) return;
+    await snap.ref.update({ isHidden: true });
+    await db.collection(FORUM_MODERATION).add({
+      targetType: 'post',
+      targetId: context.params.postId,
+      reason: matched,
+      createdAt: admin.firestore.Timestamp.now(),
+    });
   });
