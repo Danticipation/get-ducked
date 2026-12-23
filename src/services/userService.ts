@@ -18,11 +18,17 @@ const USERS = 'users';
 const USER_PRIVATE_DOC = 'data';
 const DEFAULT_USERNAME = 'JeepQuack42';
 
+/** Drop server-only fields that must not live on publicly readable user docs. */
+export function toPublicUserProfile(uid: string, data: Record<string, unknown>): UserProfile {
+  const { pushToken: _pushToken, isAdmin: _isAdmin, ...publicFields } = data;
+  return { uid, ...publicFields } as UserProfile;
+}
+
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   const ref = doc(db, USERS, uid);
   const snap = await getDoc(ref);
   if (!snap.exists()) return null;
-  return { uid: snap.id, ...snap.data() } as UserProfile;
+  return toPublicUserProfile(snap.id, snap.data() as Record<string, unknown>);
 }
 
 export async function listMessageRecipients(): Promise<MessageRecipient[]> {
@@ -77,7 +83,7 @@ export async function createUserProfile(
     delete (profile as any).pushToken;
     delete (profile as any).isAdmin;
   await setDoc(ref, profile);
-  return profile as UserProfile;
+  return toPublicUserProfile(uid, profile as Record<string, unknown>);
 }
 
 export async function updateUserProfile(
@@ -95,7 +101,7 @@ export async function getAllTimeLeaderboard(limitCount: number = 50): Promise<Us
     limit(limitCount)
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserProfile));
+  return snap.docs.map((d) => toPublicUserProfile(d.id, d.data() as Record<string, unknown>));
 }
 
 function getWeekStart(date: Date): string {

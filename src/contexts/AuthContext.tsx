@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useRef } from 'r
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
-import { getUserProfile, createUserProfile } from '../services/userService';
+import { getUserProfile, createUserProfile, toPublicUserProfile } from '../services/userService';
 import type { UserProfile } from '../types';
 
 interface AuthState {
@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ref,
         (snap) => {
           if (snap.exists()) {
-            setProfile({ uid: snap.id, ...snap.data() } as UserProfile);
+            setProfile(toPublicUserProfile(snap.id, snap.data() as Record<string, unknown>));
           } else {
             setProfile(null);
           }
