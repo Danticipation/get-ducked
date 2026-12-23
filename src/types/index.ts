@@ -20,6 +20,9 @@ export interface UserProfile {
   onboarded?: boolean;
   pushToken?: string;
   isAdmin?: boolean;
+  isVerified?: boolean;
+  isPremium?: boolean;
+  isApprovedPoster?: boolean;
   unlockedDucks?: string[];
 }
 
@@ -113,5 +116,20 @@ export interface DirectMessage {
   fromUid: string;
   toUid: string;
   body: string;
+  createdAt: number;
+}
+
+export type CalendarEventType = 'trail_ride' | 'meet_up' | 'charity' | 'bbq' | 'other';
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  description?: string;
+  eventType: CalendarEventType;
+  location?: string;
+  startsAt: number;
+  endsAt?: number;
+  createdBy: string;
+  createdByName?: string;
   createdAt: number;
 }

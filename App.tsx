@@ -17,6 +17,7 @@ import ForumScreen from './src/screens/ForumScreen';
 import SubjectScreen from './src/screens/SubjectScreen';
 import ThreadScreen from './src/screens/ThreadScreen';
 import MessagesScreen from './src/screens/MessagesScreen';
+import CalendarScreen from './src/screens/CalendarScreen';
 import DuckUnlockedModal from './src/components/DuckUnlockedModal';
 import { theme } from './src/constants/theme';
 import { DEFAULT_DUCKS } from './src/constants/ducks';
@@ -125,6 +126,13 @@ function MainTabs() {
           </Stack.Navigator>
         )}
       </Tab.Screen>
+      <Tab.Screen
+        name="Calendar"
+        component={CalendarScreen}
+        options={{
+          tabBarIcon: ({ focused }) => <TabIcon source={TAB_HOME} focused={focused} />,
+        }}
+      />
       <Tab.Screen
         name="Forum"
         options={{

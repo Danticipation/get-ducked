@@ -27,6 +27,16 @@ service cloud.firestore {
         && participantA < participantB
         && threadId == participantA + '_' + participantB;
     }
+    function canPostCalendarEvent() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isVerified', false) == true
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isPremium', false) == true
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isApprovedPoster', false) == true
+        );
+    }
     match /users/{userId} {
       allow get: if true;
       allow list: if isAuth();
@@ -177,6 +187,33 @@ service cloud.firestore {
           request.resource.data.toUid == get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data.participantA
           || request.resource.data.toUid == get(/databases/$(database)/documents/directMessageThreads/$(request.resource.data.threadId)).data.participantB
         );
+      allow update, delete: if false;
+    }
+    match /calendarEvents/{eventId} {
+      allow read: if isAuth();
+      allow list: if isAuth();
+      allow create: if canPostCalendarEvent()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.eventType in ['trail_ride', 'meet_up', 'charity', 'bbq', 'other']
+        && request.resource.data.startsAt is int
+        && request.resource.data.createdAt is int
+        && request.resource.data.keys().hasOnly([
+          'title',
+          'description',
+          'eventType',
+          'location',
+          'startsAt',
+          'endsAt',
+          'createdBy',
+          'createdByName',
+          'createdAt'
+        ])
+        && (!('description' in request.resource.data) || request.resource.data.description == null || request.resource.data.description is string)
+        && (!('location' in request.resource.data) || request.resource.data.location == null || request.resource.data.location is string)
+        && (!('createdByName' in request.resource.data) || request.resource.data.createdByName == null || request.resource.data.createdByName is string)
+        && (!('endsAt' in request.resource.data) || request.resource.data.endsAt == null || (request.resource.data.endsAt is int && request.resource.data.endsAt >= request.resource.data.startsAt));
       allow update, delete: if false;
     }
   }
