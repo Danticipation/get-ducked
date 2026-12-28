@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import * as Sharing from 'expo-sharing';
+import { type ViewShotRef } from 'react-native-view-shot';
 import { deleteUser, signOut } from 'firebase/auth';
 import { deleteDoc, doc } from 'firebase/firestore';
 import { deleteObject, ref } from 'firebase/storage';
@@ -26,12 +28,15 @@ import { taglineForRank } from '../utils/storyMessages';
 import { theme } from '../constants/theme';
 import { DUCK_IMAGES, DUCK_REGISTRY } from '../constants/ducks';
 import {
+  DEFAULT_QR_POSITION,
   DEFAULT_QR_STYLE,
   QR_ACCESSORIES,
   QR_PALETTES,
   resolveQrStyle,
 } from '../constants/qrCustomization';
+import type { QrPosition } from '../types';
 import DuckQRCard from '../components/DuckQRCard';
+import DuckSticker from '../components/DuckSticker';
 let ImagePicker: any = null;
 
 const JEEP_MODELS = ['Wrangler','Gladiator','Cherokee','Grand Cherokee','Renegade','Compass','Wagoneer','Other'];
@@ -58,9 +63,13 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [savingQr, setSavingQr] = useState(false);
+  const [savingSticker, setSavingSticker] = useState(false);
+  const [qrMode, setQrMode] = useState<'card' | 'sticker'>('sticker');
   const [qrDuckId, setQrDuckId] = useState(DEFAULT_QR_STYLE.duckId);
   const [qrPaletteId, setQrPaletteId] = useState(DEFAULT_QR_STYLE.paletteId);
   const [qrAccessoryId, setQrAccessoryId] = useState(DEFAULT_QR_STYLE.accessoryId);
+  const [qrPosition, setQrPosition] = useState<QrPosition>(DEFAULT_QR_POSITION);
+  const stickerRef = useRef<ViewShotRef>(null);
 
   const [prevProfile, setPrevProfile] = useState(profile);
   if (profile !== prevProfile) {
@@ -77,6 +86,7 @@ export default function ProfileScreen() {
     setQrDuckId(qr.duckId);
     setQrPaletteId(qr.paletteId);
     setQrAccessoryId(qr.accessoryId);
+    setQrPosition(qr.qrPosition);
   }
 
   const handleSave = async () => {
@@ -122,13 +132,45 @@ export default function ProfileScreen() {
     setSavingQr(true);
     try {
       await updateUserProfile(user.uid, {
-        qrStyle: { duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId },
+        qrStyle: { duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId, qrPosition },
       });
       Alert.alert('Saved', 'Your QR style is set.');
     } catch {
       Alert.alert('Error', 'Could not save your QR style.');
     } finally {
       setSavingQr(false);
+    }
+  };
+
+  const handleSaveSticker = async () => {
+    const capture = stickerRef.current?.capture;
+    if (!capture) return;
+    setSavingSticker(true);
+    try {
+      const uri = await capture();
+      if (Platform.OS === 'web') {
+        const link = document.createElement('a');
+        link.href = uri;
+        link.download = 'duck-u-sticker.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.alert('Sticker PNG downloaded.');
+        return;
+      }
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'image/png',
+          UTI: 'public.png',
+          dialogTitle: 'Save or share your Duck U sticker',
+        });
+      } else {
+        await Share.share({ url: uri, title: 'Duck U sticker' });
+      }
+    } catch {
+      Alert.alert('Could not save sticker', 'Please try again.');
+    } finally {
+      setSavingSticker(false);
     }
   };
 
@@ -258,12 +300,49 @@ export default function ProfileScreen() {
         </TouchableOpacity>
         <Text style={s.sectionTitle}>My duck QR</Text>
         <Text style={s.qrHint}>Make it yours. Print it. Stick it on your Jeep.</Text>
-        <View style={s.qrPreviewWrap}>
-          <DuckQRCard
-            value={qrValue}
-            style={{ duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId }}
-          />
+        <View style={s.modeRow}>
+          <TouchableOpacity
+            onPress={() => setQrMode('sticker')}
+            style={[s.chip, qrMode === 'sticker' && s.chipA]}
+            activeOpacity={0.7}
+          >
+            <Text style={[s.chipT, qrMode === 'sticker' && s.chipTA]}>Sticker</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setQrMode('card')}
+            style={[s.chip, qrMode === 'card' && s.chipA]}
+            activeOpacity={0.7}
+          >
+            <Text style={[s.chipT, qrMode === 'card' && s.chipTA]}>Card</Text>
+          </TouchableOpacity>
         </View>
+        <View style={s.qrPreviewWrap}>
+          {qrMode === 'sticker' ? (
+            <DuckSticker
+              value={qrValue}
+              style={{ duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId }}
+              initialQrPosition={qrPosition}
+              onQrPositionChange={setQrPosition}
+              showGuides
+              captureRef={stickerRef}
+            />
+          ) : (
+            <DuckQRCard
+              value={qrValue}
+              style={{ duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId }}
+            />
+          )}
+        </View>
+        {qrMode === 'sticker' ? (
+          <TouchableOpacity
+            style={s.webBtn}
+            onPress={handleSaveSticker}
+            disabled={savingSticker}
+            activeOpacity={0.7}
+          >
+            <Text style={s.webBtnT}>{savingSticker ? 'Saving sticker...' : 'Save Sticker'}</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <Text style={s.pickerLabel}>Duck</Text>
         <View style={s.optionRow}>
@@ -387,6 +466,7 @@ const s = StyleSheet.create({
   obtn:{padding:14,alignItems:'center',marginBottom:12},
   obtnT:{color:theme.accent,fontWeight:'600'},
   qrHint:{fontSize:12,color:theme.textMuted,textAlign:'center',marginBottom:12,fontStyle:'italic'},
+  modeRow:{flexDirection:'row',justifyContent:'center',gap:8,marginBottom:12},
   qrPreviewWrap:{alignItems:'center',marginBottom:16},
   optionRow:{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:12},
   duckChip:{width:76,alignItems:'center',padding:6,borderRadius:10,borderWidth:2,borderColor:theme.border,backgroundColor:theme.card},

@@ -1,7 +1,13 @@
+export interface QrPosition {
+  x: number;
+  y: number;
+}
+
 export interface QrStyle {
   duckId: string;
   paletteId: string;
   accessoryId: string;
+  qrPosition?: QrPosition;
 }
 
 export interface UserProfile {
