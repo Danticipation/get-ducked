@@ -26,6 +26,7 @@
 | Direct messages (threads + messages) | Done |
 | Calendar (trail rides, meet ups, charity, BBQ; posting limited to verified/premium/approved/admin users) | Done |
 | Recent Ducks feed with duck images inline | Done |
+| Tappable feed profiles + plot revenge (pick a duck from their profile) | Done |
 | Storied event messaging (chain / revenge / night / morning) | Done |
 | Quack sound + haptic feedback on duck | Done |
 | Dark theme (pitch black + yellow) | Done |
@@ -97,6 +98,7 @@
 │  │  ├─ AuthScreen.tsx         # Dark theme, show/hide pwd, forgot pwd
 │  │  ├─ OnboardingScreen.tsx    # Duck name + QR generation
 │  │  ├─ HomeScreen.tsx          # Stats, scan-a-duck CTA, recent feed, revenge
+│  │  ├─ UserProfileScreen.tsx   # Another ducker's profile + plot revenge
 │  │  ├─ ScannerScreen.tsx       # Camera, duck picker, quack+haptic
 │  │  ├─ LeaderboardScreen.tsx   # Weekly + all-time
 │  │  ├─ ProfileScreen.tsx       # Bio, rig details, QR, share, delete, links
@@ -210,14 +212,13 @@ Each user has a public profile page at `https://ducku.app/profile/{uid}` showing
 
 ## Next steps
 
-1. Tappable ducker link in feed (tap to view profile + plot revenge)
-2. iOS build (requires Apple Developer account)
-3. Google Play submission
-4. Global activity feed
-5. Location tagging on duck events
-6. Proximity signal ("2 players nearby")
-7. Rivalry system (auto-generated top rival)
-8. Cosmetic monetization (profile themes, special duck skins)
+1. iOS build (requires Apple Developer account)
+2. Google Play submission
+3. Global activity feed
+4. Location tagging on duck events
+5. Proximity signal ("2 players nearby")
+6. Rivalry system (auto-generated top rival)
+7. Cosmetic monetization (profile themes, special duck skins)
 
 ---
 

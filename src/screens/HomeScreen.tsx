@@ -9,6 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { getRecentDucks, RecentDuckEntry } from '../services/duckService';
 import { feedLine, taglineForRank } from '../utils/storyMessages';
@@ -38,6 +39,7 @@ function getRevengeTarget(recent: RecentDuckEntry[], currentUid?: string): Recen
 
 export default function HomeScreen({ onScanPress }: { onScanPress: () => void }) {
   const { user, profile } = useAuth();
+  const navigation = useNavigation<any>();
   const streak = profile?.currentStreak ?? 0;
   const ducked = profile?.totalDucksReceived ?? 0;
   const given = profile?.totalDucksGiven ?? 0;
@@ -137,8 +139,17 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
             {displayRecent.map((e, index) => {
               const duckImg = e.duckType && DUCK_IMAGES[e.duckType] ? DUCK_IMAGES[e.duckType] : DUCK_IMAGES.classic;
               const isSelfDuck = e.otherUid === user?.uid;
+              const tappable = !!e.otherUid && !isSelfDuck;
               return (
-                <View key={`${e.eventId}_${e.direction}_${index}`} style={styles.feedRow}>
+                <TouchableOpacity
+                  key={`${e.eventId}_${e.direction}_${index}`}
+                  style={styles.feedRow}
+                  disabled={!tappable}
+                  activeOpacity={0.7}
+                  onPress={() =>
+                    navigation.navigate('UserProfile', { uid: e.otherUid, displayName: e.otherDisplayName })
+                  }
+                >
                   <Image source={duckImg} style={styles.feedDuck} resizeMode="contain" />
                   <View style={styles.feedMiddle}>
                     <Text style={styles.feedText}>
@@ -158,7 +169,8 @@ export default function HomeScreen({ onScanPress }: { onScanPress: () => void })
                       {e.pointsAwarded >= 0 ? '+' : ''}{e.pointsAwarded}
                     </Text>
                   ) : null}
-                </View>
+                  {tappable ? <Text style={styles.feedChevron}>›</Text> : null}
+                </TouchableOpacity>
               );
             })}
           </View>
@@ -231,5 +243,6 @@ const styles = StyleSheet.create({
   feedText: { fontSize: 13, color: theme.text },
   feedTime: { fontSize: 11, color: theme.textMuted, marginTop: 2 },
   feedPoints: { fontSize: 13, fontWeight: '700', color: theme.success },
+  feedChevron: { fontSize: 20, color: theme.textMuted, marginLeft: 8 },
   feedPointsNeg: { color: theme.danger },
 });

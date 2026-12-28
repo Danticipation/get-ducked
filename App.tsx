@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import AuthScreen from './src/screens/AuthScreen';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import HomeScreen from './src/screens/HomeScreen';
+import UserProfileScreen from './src/screens/UserProfileScreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -104,7 +105,14 @@ function MainTabs() {
           tabBarIcon: ({ focused }) => <TabIcon source={TAB_HOME} focused={focused} />,
         }}
       >
-        {() => <HomeScreen onScanPress={() => setShowScanner(true)} />}
+        {() => (
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="HomeFeed">
+              {() => <HomeScreen onScanPress={() => setShowScanner(true)} />}
+            </Stack.Screen>
+            <Stack.Screen name="UserProfile" component={UserProfileScreen} />
+          </Stack.Navigator>
+        )}
       </Tab.Screen>
       <Tab.Screen
         name="Leaderboard"
