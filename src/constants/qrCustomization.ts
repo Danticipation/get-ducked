@@ -1,4 +1,4 @@
-import type { QrStyle } from '../types';
+import type { QrPosition, QrStyle } from '../types';
 
 export interface QrPalette {
   id: string;
@@ -82,17 +82,30 @@ export const QR_ACCESSORIES: QrAccessory[] = [
   { id: 'star', name: 'Star', emoji: '⭐' },
 ];
 
-export const DEFAULT_QR_STYLE: QrStyle = {
+export const DEFAULT_QR_POSITION: QrPosition = { x: 0.5, y: 0.72 };
+
+export const DEFAULT_QR_STYLE: Required<QrStyle> = {
   duckId: 'classic',
   paletteId: 'classic-yellow',
   accessoryId: 'none',
+  qrPosition: DEFAULT_QR_POSITION,
 };
 
-export function resolveQrStyle(style?: Partial<QrStyle> | null): QrStyle {
+export function clampQrPosition(position?: Partial<QrPosition> | null): QrPosition {
+  const x = typeof position?.x === 'number' && Number.isFinite(position.x) ? position.x : DEFAULT_QR_POSITION.x;
+  const y = typeof position?.y === 'number' && Number.isFinite(position.y) ? position.y : DEFAULT_QR_POSITION.y;
+  return {
+    x: Math.max(0, Math.min(1, x)),
+    y: Math.max(0, Math.min(1, y)),
+  };
+}
+
+export function resolveQrStyle(style?: Partial<QrStyle> | null): Required<QrStyle> {
   return {
     duckId: style?.duckId ?? DEFAULT_QR_STYLE.duckId,
     paletteId: style?.paletteId ?? DEFAULT_QR_STYLE.paletteId,
     accessoryId: style?.accessoryId ?? DEFAULT_QR_STYLE.accessoryId,
+    qrPosition: clampQrPosition(style?.qrPosition),
   };
 }
 

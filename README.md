@@ -34,7 +34,7 @@
 | Native share sheet ("Share my QR") | Done |
 | Deep links (`ducku://` scheme + ducku.app) | Done |
 | Push notification registration (Expo token saved to profile) | Done |
-| Duck push delivery | Partial (server sends via FCM; client stores an Expo push token) |
+| Duck push delivery (Expo Push API, FCM fallback) | Done |
 | EAS dev build (Android APK) | Done |
 | Firestore rules + indexes + storage rules | Done |
 | iOS build | Pending (Apple Dev account needed) |
