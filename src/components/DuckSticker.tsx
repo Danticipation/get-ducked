@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, type Ref } from 'react';
 import {
   Image,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -10,23 +11,45 @@ import {
 import QRCode from 'react-native-qrcode-svg';
 import ViewShot, { type ViewShotRef } from 'react-native-view-shot';
 import { DUCK_IMAGES, DUCK_REGISTRY } from '../constants/ducks';
-import { DEFAULT_QR_POSITION, getQrAccessory, getQrPalette } from '../constants/qrCustomization';
+import {
+  DEFAULT_DUCK_SIZE,
+  DEFAULT_QR_POSITION,
+  DEFAULT_QR_SIZE,
+  getQrAccessory,
+  getQrPalette,
+  MAX_DUCK_SIZE,
+  MAX_QR_SIZE,
+  MIN_DUCK_SIZE,
+  MIN_QR_SIZE,
+} from '../constants/qrCustomization';
 import type { QrPosition, QrStyle } from '../types';
 
 const QR_FRAME = 14;
+const QR_SIZE_STEP = 8;
+const DUCK_SIZE_STEP = 20;
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
 
 interface Props {
   value: string;
   style: QrStyle;
+  /** QR code size in px. Defaults to 82. */
   qrSize?: number;
+  /** Duck canvas size in px. Defaults to 340. */
   duckSize?: number;
   /** Initial QR position as percentages of the sticker area (0-1). Defaults to lower-center. */
   initialQrPosition?: QrPosition;
   /** Called whenever the user finishes dragging the QR. Persist this if you want the placement saved. */
   onQrPositionChange?: (position: QrPosition) => void;
+  /** Called when the user changes the QR size with the on-screen controls. */
+  onQrSizeChange?: (size: number) => void;
+  /** Called when the user changes the duck size with the on-screen controls. */
+  onDuckSizeChange?: (size: number) => void;
   /** Show a faint grid / guides while dragging. */
   showGuides?: boolean;
-  /** Optional ref for capturing the sticker square (without the labels below it) as a PNG. */
+  /** Optional ref for capturing the sticker square (without the labels and controls below it) as a PNG. */
   captureRef?: Ref<ViewShotRef>;
 }
 
@@ -51,10 +74,12 @@ function clampPosition(position: QrPosition, duckSize: number, qrSize: number): 
 export default function DuckSticker({
   value,
   style,
-  qrSize = 120,
-  duckSize = 320,
+  qrSize: qrSizeProp = DEFAULT_QR_SIZE,
+  duckSize: duckSizeProp = DEFAULT_DUCK_SIZE,
   initialQrPosition,
   onQrPositionChange,
+  onQrSizeChange,
+  onDuckSizeChange,
   showGuides = false,
   captureRef,
 }: Props) {
@@ -62,6 +87,35 @@ export default function DuckSticker({
   const accessory = getQrAccessory(style.accessoryId);
   const duck = DUCK_REGISTRY.find((d) => d.id === style.duckId);
   const duckImage = DUCK_IMAGES[style.duckId] ?? DUCK_IMAGES.classic;
+
+  const [qrSize, setQrSize] = useState(() => clampNumber(qrSizeProp, MIN_QR_SIZE, MAX_QR_SIZE));
+  const [duckSize, setDuckSize] = useState(() => clampNumber(duckSizeProp, MIN_DUCK_SIZE, MAX_DUCK_SIZE));
+
+  const [prevQrSizeProp, setPrevQrSizeProp] = useState(qrSizeProp);
+  if (qrSizeProp !== prevQrSizeProp) {
+    setPrevQrSizeProp(qrSizeProp);
+    setQrSize(clampNumber(qrSizeProp, MIN_QR_SIZE, MAX_QR_SIZE));
+  }
+
+  const [prevDuckSizeProp, setPrevDuckSizeProp] = useState(duckSizeProp);
+  if (duckSizeProp !== prevDuckSizeProp) {
+    setPrevDuckSizeProp(duckSizeProp);
+    setDuckSize(clampNumber(duckSizeProp, MIN_DUCK_SIZE, MAX_DUCK_SIZE));
+  }
+
+  const changeQrSize = (delta: number) => {
+    const next = clampNumber(qrSize + delta, MIN_QR_SIZE, MAX_QR_SIZE);
+    if (next === qrSize) return;
+    setQrSize(next);
+    onQrSizeChange?.(next);
+  };
+
+  const changeDuckSize = (delta: number) => {
+    const next = clampNumber(duckSize + delta, MIN_DUCK_SIZE, MAX_DUCK_SIZE);
+    if (next === duckSize) return;
+    setDuckSize(next);
+    onDuckSizeChange?.(next);
+  };
 
   const [qrPos, setQrPos] = useState<QrPosition>(() =>
     clampPosition(normalizePosition(initialQrPosition), duckSize, qrSize)
@@ -224,6 +278,57 @@ export default function DuckSticker({
       <Text style={styles.hint}>
         Drag the QR anywhere on the duck
       </Text>
+
+      <View style={styles.controls}>
+        <View style={styles.controlRow}>
+          <Text style={styles.controlLabel}>QR Size</Text>
+          <View style={styles.stepper}>
+            <Pressable
+              onPress={() => changeQrSize(-QR_SIZE_STEP)}
+              disabled={qrSize <= MIN_QR_SIZE}
+              style={[styles.stepBtn, qrSize <= MIN_QR_SIZE && styles.stepBtnDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel="Make QR smaller"
+            >
+              <Text style={styles.stepBtnText}>−</Text>
+            </Pressable>
+            <Text style={styles.controlValue}>{qrSize}px</Text>
+            <Pressable
+              onPress={() => changeQrSize(QR_SIZE_STEP)}
+              disabled={qrSize >= MAX_QR_SIZE}
+              style={[styles.stepBtn, qrSize >= MAX_QR_SIZE && styles.stepBtnDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel="Make QR bigger"
+            >
+              <Text style={styles.stepBtnText}>+</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={styles.controlRow}>
+          <Text style={styles.controlLabel}>Duck Size</Text>
+          <View style={styles.stepper}>
+            <Pressable
+              onPress={() => changeDuckSize(-DUCK_SIZE_STEP)}
+              disabled={duckSize <= MIN_DUCK_SIZE}
+              style={[styles.stepBtn, duckSize <= MIN_DUCK_SIZE && styles.stepBtnDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel="Make duck smaller"
+            >
+              <Text style={styles.stepBtnText}>−</Text>
+            </Pressable>
+            <Text style={styles.controlValue}>{duckSize}px</Text>
+            <Pressable
+              onPress={() => changeDuckSize(DUCK_SIZE_STEP)}
+              disabled={duckSize >= MAX_DUCK_SIZE}
+              style={[styles.stepBtn, duckSize >= MAX_DUCK_SIZE && styles.stepBtnDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel="Make duck bigger"
+            >
+              <Text style={styles.stepBtnText}>+</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
     </View>
   );
 }
@@ -283,6 +388,51 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontSize: 11,
     color: '#888',
+  },
+  controls: {
+    marginTop: 12,
+    gap: 8,
+    alignItems: 'center',
+  },
+  controlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  controlLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#aaa',
+    minWidth: 68,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  stepBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1C1C1E',
+  },
+  stepBtnDisabled: {
+    opacity: 0.4,
+  },
+  stepBtnText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  controlValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    minWidth: 42,
+    textAlign: 'center',
   },
   guideH: {
     position: 'absolute',

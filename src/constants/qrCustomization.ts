@@ -83,13 +83,27 @@ export const QR_ACCESSORIES: QrAccessory[] = [
 ];
 
 export const DEFAULT_QR_POSITION: QrPosition = { x: 0.5, y: 0.72 };
+export const DEFAULT_QR_SIZE = 82;
+export const DEFAULT_DUCK_SIZE = 340;
+export const MIN_QR_SIZE = 56;
+export const MAX_QR_SIZE = 160;
+export const MIN_DUCK_SIZE = 240;
+export const MAX_DUCK_SIZE = 420;
 
 export const DEFAULT_QR_STYLE: Required<QrStyle> = {
   duckId: 'classic',
   paletteId: 'classic-yellow',
   accessoryId: 'none',
   qrPosition: DEFAULT_QR_POSITION,
+  qrSize: DEFAULT_QR_SIZE,
+  duckSize: DEFAULT_DUCK_SIZE,
 };
+
+function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(min, Math.min(max, value))
+    : fallback;
+}
 
 export function clampQrPosition(position?: Partial<QrPosition> | null): QrPosition {
   const x = typeof position?.x === 'number' && Number.isFinite(position.x) ? position.x : DEFAULT_QR_POSITION.x;
@@ -106,6 +120,8 @@ export function resolveQrStyle(style?: Partial<QrStyle> | null): Required<QrStyl
     paletteId: style?.paletteId ?? DEFAULT_QR_STYLE.paletteId,
     accessoryId: style?.accessoryId ?? DEFAULT_QR_STYLE.accessoryId,
     qrPosition: clampQrPosition(style?.qrPosition),
+    qrSize: clampNumber(style?.qrSize, DEFAULT_QR_SIZE, MIN_QR_SIZE, MAX_QR_SIZE),
+    duckSize: clampNumber(style?.duckSize, DEFAULT_DUCK_SIZE, MIN_DUCK_SIZE, MAX_DUCK_SIZE),
   };
 }
 

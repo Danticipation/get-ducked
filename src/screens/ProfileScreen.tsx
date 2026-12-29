@@ -69,6 +69,8 @@ export default function ProfileScreen() {
   const [qrPaletteId, setQrPaletteId] = useState(DEFAULT_QR_STYLE.paletteId);
   const [qrAccessoryId, setQrAccessoryId] = useState(DEFAULT_QR_STYLE.accessoryId);
   const [qrPosition, setQrPosition] = useState<QrPosition>(DEFAULT_QR_POSITION);
+  const [qrSize, setQrSize] = useState(DEFAULT_QR_STYLE.qrSize);
+  const [duckSize, setDuckSize] = useState(DEFAULT_QR_STYLE.duckSize);
   const stickerRef = useRef<ViewShotRef>(null);
 
   const [prevProfile, setPrevProfile] = useState(profile);
@@ -87,6 +89,8 @@ export default function ProfileScreen() {
     setQrPaletteId(qr.paletteId);
     setQrAccessoryId(qr.accessoryId);
     setQrPosition(qr.qrPosition);
+    setQrSize(qr.qrSize);
+    setDuckSize(qr.duckSize);
   }
 
   const handleSave = async () => {
@@ -132,7 +136,7 @@ export default function ProfileScreen() {
     setSavingQr(true);
     try {
       await updateUserProfile(user.uid, {
-        qrStyle: { duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId, qrPosition },
+        qrStyle: { duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId, qrPosition, qrSize, duckSize },
       });
       Alert.alert('Saved', 'Your QR style is set.');
     } catch {
@@ -322,7 +326,11 @@ export default function ProfileScreen() {
               value={qrValue}
               style={{ duckId: qrDuckId, paletteId: qrPaletteId, accessoryId: qrAccessoryId }}
               initialQrPosition={qrPosition}
+              qrSize={qrSize}
+              duckSize={duckSize}
               onQrPositionChange={setQrPosition}
+              onQrSizeChange={setQrSize}
+              onDuckSizeChange={setDuckSize}
               showGuides
               captureRef={stickerRef}
             />

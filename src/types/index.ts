@@ -8,6 +8,8 @@ export interface QrStyle {
   paletteId: string;
   accessoryId: string;
   qrPosition?: QrPosition;
+  qrSize?: number;
+  duckSize?: number;
 }
 
 export interface UserProfile {
