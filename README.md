@@ -26,7 +26,7 @@
 | Direct messages (threads + messages) | Done |
 | Calendar (trail rides, meet ups, charity, BBQ; posting limited to verified/premium/approved/admin users) | Done |
 | Recent Ducks feed with duck images inline | Done |
-| Tappable feed profiles + plot revenge (pick a duck from their profile) | Done |
+| Tappable feed profiles (view stats; ducking requires scanning their QR in person) | Done |
 | Storied event messaging (chain / revenge / night / morning) | Done |
 | Quack sound + haptic feedback on duck | Done |
 | Dark theme (pitch black + yellow) | Done |
@@ -98,7 +98,7 @@
 │  │  ├─ AuthScreen.tsx         # Dark theme, show/hide pwd, forgot pwd
 │  │  ├─ OnboardingScreen.tsx    # Duck name + QR generation
 │  │  ├─ HomeScreen.tsx          # Stats, scan-a-duck CTA, recent feed, revenge
-│  │  ├─ UserProfileScreen.tsx   # Another ducker's profile + plot revenge
+│  │  ├─ UserProfileScreen.tsx   # Another ducker's profile (view only)
 │  │  ├─ ScannerScreen.tsx       # Camera, duck picker, quack+haptic
 │  │  ├─ LeaderboardScreen.tsx   # Weekly + all-time
 │  │  ├─ ProfileScreen.tsx       # Bio, rig details, QR, share, delete, links

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,40 +7,25 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { getUserProfile } from '../services/userService';
-import { recordDuck } from '../services/duckService';
-import { postScanHeadline, taglineForRank } from '../utils/storyMessages';
-import { DUCK_IMAGES, DUCK_REGISTRY } from '../constants/ducks';
+import { taglineForRank } from '../utils/storyMessages';
 import { theme } from '../constants/theme';
 import type { UserProfile } from '../types';
-import DuckPicker from '../components/DuckPicker';
-
-interface DuckResult {
-  headline: string;
-  points?: number;
-  tags: string[];
-  duckType: string;
-  duckName: string;
-}
 
 export default function UserProfileScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { user, profile: myProfile } = useAuth();
+  const { user } = useAuth();
   const uid = route.params?.uid as string | undefined;
   const fallbackName = (route.params?.displayName as string | undefined) || 'Ducker';
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(!!uid);
-  const [picking, setPicking] = useState(false);
-  const [ducking, setDucking] = useState(false);
-  const [result, setResult] = useState<DuckResult | null>(null);
 
   useEffect(() => {
     if (!uid) return;
@@ -59,42 +44,6 @@ export default function UserProfileScreen() {
       cancelled = true;
     };
   }, [uid]);
-
-  const targetName = profile?.displayName || profile?.username || fallbackName;
-
-  const handleDuckSelected = useCallback(
-    async (duckId: string) => {
-      if (!user || !uid || ducking) return;
-      setPicking(false);
-      setDucking(true);
-      try {
-        const res = await recordDuck({ fromUid: user.uid, toUid: uid, duckType: duckId });
-        const duckInfo = DUCK_REGISTRY.find((d) => d.id === duckId);
-        const tags: string[] = [];
-        if (res.isRevenge) tags.push('revenge');
-        if (res.chainLength && res.chainLength >= 3) {
-          tags.push(`${res.chainLength}-chain`);
-        }
-        setResult({
-          headline: postScanHeadline({
-            targetName,
-            isRevenge: res.isRevenge,
-            chainLength: res.chainLength,
-            timestampMs: Date.now(),
-          }),
-          points: res.pointsAwarded,
-          tags,
-          duckType: duckId,
-          duckName: duckInfo?.name || 'Classic Duck',
-        });
-      } catch (e) {
-        Alert.alert('Duck failed', e instanceof Error ? e.message : 'Try again.');
-      } finally {
-        setDucking(false);
-      }
-    },
-    [user, uid, ducking, targetName]
-  );
 
   const isSelf = !!user && uid === user.uid;
 
@@ -195,46 +144,14 @@ export default function UserProfileScreen() {
           </TouchableOpacity>
         ) : null}
 
-        {result ? (
-          <View style={styles.resultCard}>
-            {DUCK_IMAGES[result.duckType] ? (
-              <Image source={DUCK_IMAGES[result.duckType]} style={styles.resultDuck} resizeMode="contain" />
-            ) : null}
-            <Text style={styles.resultHeadline}>{result.headline}</Text>
-            {result.tags.length > 0 ? (
-              <Text style={styles.resultTags}>{result.tags.map((t) => `#${t}`).join(' ')}</Text>
-            ) : null}
-            {result.points != null ? (
-              <Text style={styles.resultPoints}>
-                {result.points >= 0 ? '+' : ''}{result.points} pts
-              </Text>
-            ) : null}
-            <Text style={styles.resultDuckName}>{result.duckName}</Text>
-          </View>
-        ) : null}
-
         {isSelf ? null : (
-          <TouchableOpacity
-            style={styles.revengeButton}
-            onPress={() => setPicking(true)}
-            disabled={ducking}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.revengeButtonText}>
-              {ducking ? 'Ducking...' : result ? 'Duck them again' : 'Plot revenge'}
+          <View style={styles.scanHint}>
+            <Text style={styles.scanHintText}>
+              Find their Jeep and scan its duck QR code to duck them.
             </Text>
-          </TouchableOpacity>
+          </View>
         )}
       </ScrollView>
-
-      {picking && !isSelf ? (
-        <DuckPicker
-          unlockedDucks={myProfile?.unlockedDucks}
-          targetName={displayName}
-          onSelect={handleDuckSelected}
-          onCancel={() => setPicking(false)}
-        />
-      ) : null}
     </SafeAreaView>
   );
 }
@@ -299,28 +216,13 @@ const styles = StyleSheet.create({
   rigNickname: { color: theme.text, fontSize: 16, fontWeight: '700', marginBottom: 2 },
   cardText: { color: theme.text, fontSize: 14, lineHeight: 20 },
   linkText: { color: theme.accent, fontSize: 14, fontWeight: '600' },
-  resultCard: {
+  scanHint: {
     backgroundColor: theme.card,
-    borderWidth: 1.5,
-    borderColor: theme.accent,
     borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  resultDuck: { width: 56, height: 56, marginBottom: 4 },
-  resultHeadline: { color: theme.text, fontSize: 16, fontWeight: '700', textAlign: 'center' },
-  resultTags: { color: theme.textSub, fontSize: 12, marginTop: 4, textAlign: 'center' },
-  resultPoints: { color: theme.accent, fontSize: 22, fontWeight: '800', marginTop: 4 },
-  resultDuckName: { color: theme.textMuted, fontSize: 12, marginTop: 2 },
-  revengeButton: {
-    backgroundColor: theme.accent,
-    padding: 18,
-    borderRadius: 12,
-    alignItems: 'center',
+    padding: 14,
     marginTop: 8,
   },
-  revengeButtonText: { color: theme.bg, fontSize: 17, fontWeight: '800' },
+  scanHintText: { color: theme.textSub, fontSize: 13, textAlign: 'center' },
   emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 6 },
   emptyBody: { color: theme.textSub, fontSize: 14, textAlign: 'center' },
 });
